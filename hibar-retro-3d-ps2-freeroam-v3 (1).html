@@ -1,0 +1,3030 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<title>HIBAR RETRO — 3D PS2 Free Roam Touge &amp; Rival Territory</title>
+<style>
+  :root {
+    --bg: #07090f;
+    --panel: rgba(13, 18, 30, 0.92);
+    --panel-2: rgba(21, 29, 46, 0.94);
+    --border: rgba(148, 163, 184, 0.24);
+    --text: #f8fafc;
+    --muted: #94a3b8;
+    --accent: #38bdf8;
+    --accent-2: #f59e0b;
+    --danger: #ef4444;
+    --ok: #22c55e;
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-top: env(safe-area-inset-top, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    overflow: hidden;
+    touch-action: manipulation;
+  }
+
+  #app-stage {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 15%, #131c31 0%, #07090f 75%);
+    transform-origin: center center;
+  }
+
+  #app-stage.force-landscape {
+    transform: rotate(90deg);
+  }
+
+  #game-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    touch-action: none;
+  }
+
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: calc(8px + var(--safe-top)) 10px calc(12px + var(--safe-bottom)) 10px;
+    z-index: 15;
+    pointer-events: auto;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 7px 11px;
+    backdrop-filter: blur(10px);
+    flex-shrink: 0;
+  }
+
+  .brand-title {
+    font-weight: 900;
+    font-size: 14px;
+    letter-spacing: 0.6px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .brand-sub {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .btn {
+    border: 1px solid var(--border);
+    background: var(--panel-2);
+    color: var(--text);
+    border-radius: 10px;
+    padding: 7px 11px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    touch-action: manipulation;
+  }
+
+  .btn:active {
+    transform: scale(0.96);
+  }
+
+  .btn.active {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.22);
+    color: #e0f2fe;
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, #0284c7, #2563eb);
+    border-color: #38bdf8;
+    color: #ffffff;
+    font-weight: 800;
+    padding: 10px 18px;
+    font-size: 13px;
+  }
+
+  .btn-accent {
+    background: linear-gradient(135deg, #d97706, #ea580c);
+    border-color: #fbbf24;
+    color: #ffffff;
+  }
+
+  .garage-body {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1.25fr 1fr;
+    gap: 10px;
+    margin: 8px 0;
+    overflow: hidden;
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    backdrop-filter: blur(10px);
+  }
+
+  .panel-title {
+    font-size: 11px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.7px;
+    color: var(--accent);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .car-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .car-card {
+    background: rgba(15, 23, 42, 0.85);
+    border: 1.5px solid rgba(148, 163, 184, 0.2);
+    border-radius: 10px;
+    padding: 7px 6px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: border-color 0.15s ease, transform 0.1s ease, background 0.15s ease;
+    touch-action: manipulation;
+  }
+
+  .car-card:active {
+    transform: scale(0.97);
+  }
+
+  .car-card.selected {
+    border-color: var(--accent);
+    background: rgba(14, 116, 144, 0.28);
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.35) inset;
+  }
+
+  .car-swatch-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px;
+  }
+
+  .car-swatch {
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+    flex-shrink: 0;
+  }
+
+  .car-drive {
+    font-size: 9px;
+    font-weight: 800;
+    color: var(--accent-2);
+    background: rgba(245, 158, 11, 0.14);
+    padding: 1px 5px;
+    border-radius: 999px;
+  }
+
+  .car-name {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.2;
+  }
+
+  .car-spec {
+    font-size: 9px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .showroom-box {
+    position: relative;
+    flex: 1;
+    min-height: 135px;
+    background: radial-gradient(circle at 50% 65%, rgba(56, 189, 248, 0.16), rgba(9, 13, 22, 0.95) 72%);
+    border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 8px;
+  }
+
+  #showroom-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    cursor: grab;
+    touch-action: none;
+  }
+
+  #showroom-canvas:active {
+    cursor: grabbing;
+  }
+
+  .showroom-overlay-top,
+  .showroom-overlay-bottom {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    pointer-events: none;
+  }
+
+  .showroom-overlay-bottom .btn {
+    pointer-events: auto;
+    padding: 5px 9px;
+    font-size: 10px;
+  }
+
+  .badge {
+    background: rgba(2, 6, 23, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 10px;
+    font-weight: 700;
+    color: #e2e8f0;
+  }
+
+  .section-block {
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  }
+
+  .section-block:last-child {
+    border-bottom: none;
+    margin-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .row-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .row-3 {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .field-label {
+    font-size: 10px;
+    color: var(--muted);
+    margin-bottom: 3px;
+    display: block;
+    font-weight: 700;
+  }
+
+  select.ctrl-select, input.ctrl-select {
+    width: 100%;
+    background: #0b1120;
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 8px;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  .tune-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .tune-val {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--accent);
+    min-width: 34px;
+    text-align: right;
+  }
+
+  input[type="range"].tune-slider {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .toggle-strip {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 6px;
+  }
+
+  .bottom-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 8px 12px;
+    flex-shrink: 0;
+  }
+
+  .selected-summary {
+    font-size: 12px;
+    font-weight: 700;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  /* HUD & Radar during Free Roam / Battle */
+  #hud-layer {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: calc(8px + var(--safe-top)) 10px calc(10px + var(--safe-bottom)) 10px;
+  }
+
+  .hud-top {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .hud-box {
+    background: rgba(9, 13, 24, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 10px;
+    padding: 6px 10px;
+    backdrop-filter: blur(6px);
+  }
+
+  .hud-label {
+    font-size: 9px;
+    color: var(--muted);
+    text-transform: uppercase;
+    font-weight: 800;
+  }
+
+  .hud-num {
+    font-size: 14px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .hud-controls-top {
+    display: flex;
+    gap: 6px;
+    pointer-events: auto;
+  }
+
+  .hud-subrow {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+  }
+
+  .hud-meters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .meter-pill {
+    background: rgba(9, 13, 24, 0.82);
+    border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 10px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .meter-track {
+    width: 58px;
+    height: 6px;
+    background: rgba(255, 255, 255, 0.14);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .meter-fill {
+    height: 100%;
+    width: 50%;
+    background: linear-gradient(90deg, #38bdf8, #22c55e);
+    transition: width 0.08s linear;
+  }
+
+  .radar-box {
+    background: rgba(9, 13, 24, 0.86);
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 12px;
+    padding: 5px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    pointer-events: auto;
+  }
+
+  #radar-canvas {
+    width: 96px;
+    height: 96px;
+    border-radius: 8px;
+    background: #060a14;
+    display: block;
+    cursor: pointer;
+  }
+
+  .radar-caption {
+    font-size: 9px;
+    font-weight: 800;
+    color: var(--accent);
+    max-width: 96px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Territory Challenge Prompt Card */
+  #zone-prompt {
+    position: fixed;
+    left: 50%;
+    bottom: calc(96px + var(--safe-bottom));
+    transform: translateX(-50%);
+    z-index: 26;
+    width: min(440px, calc(100vw - 24px));
+    background: rgba(11, 17, 31, 0.96);
+    border: 1.5px solid var(--accent-2);
+    border-radius: 14px;
+    padding: 11px 13px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.65);
+    pointer-events: auto;
+  }
+
+  .zone-title {
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--accent-2);
+    margin-bottom: 3px;
+  }
+
+  .zone-desc {
+    font-size: 11px;
+    color: #cbd5e1;
+    margin-bottom: 9px;
+    line-height: 1.35;
+  }
+
+  .zone-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  #touch-controls {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  .touch-pad {
+    position: absolute;
+    bottom: calc(12px + var(--safe-bottom));
+    display: flex;
+    gap: 10px;
+    pointer-events: auto;
+  }
+
+  .touch-left {
+    left: 12px;
+  }
+
+  .touch-right {
+    right: 12px;
+    align-items: flex-end;
+  }
+
+  .t-btn {
+    width: 62px;
+    height: 62px;
+    border-radius: 16px;
+    background: rgba(15, 23, 42, 0.74);
+    border: 1.5px solid rgba(148, 163, 184, 0.35);
+    color: #f8fafc;
+    font-size: 12px;
+    font-weight: 900;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    touch-action: none;
+    backdrop-filter: blur(4px);
+    transition: transform 0.06s ease, background 0.08s ease, border-color 0.08s ease;
+  }
+
+  .t-btn.pressed {
+    transform: scale(0.93);
+    background: rgba(56, 189, 248, 0.35);
+    border-color: #38bdf8;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.45);
+  }
+
+  .t-btn.drift.pressed {
+    background: rgba(245, 158, 11, 0.38);
+    border-color: #fbbf24;
+  }
+
+  .t-btn.boost.pressed {
+    background: rgba(34, 197, 94, 0.38);
+    border-color: #4ade80;
+  }
+
+  .t-btn.brake.pressed {
+    background: rgba(239, 68, 68, 0.38);
+    border-color: #f87171;
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(2, 6, 23, 0.78);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    backdrop-filter: blur(6px);
+  }
+
+  .modal-card {
+    width: min(560px, 100%);
+    max-height: 88vh;
+    overflow-y: auto;
+    background: #0f172a;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .rival-pick-card {
+    background: rgba(15, 23, 42, 0.9);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 11px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  textarea.sig-box {
+    width: 100%;
+    height: 72px;
+    background: #060a14;
+    color: #a7f3d0;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 7px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-size: 10px;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  .toast {
+    position: fixed;
+    top: calc(54px + var(--safe-top));
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 60;
+    background: rgba(15, 23, 42, 0.94);
+    border: 1px solid var(--accent);
+    color: #e0f2fe;
+    padding: 6px 14px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  @media (max-width: 700px) and (orientation: portrait) {
+    .garage-body {
+      grid-template-columns: 1fr;
+    }
+    .car-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .t-btn {
+      width: 56px;
+      height: 56px;
+      font-size: 11px;
+    }
+  }
+</style>
+</head>
+<body>
+<div id="app-stage">
+  <canvas id="game-canvas"></canvas>
+
+  <!-- GARAGE SCREEN -->
+  <div id="garage-screen" class="screen">
+    <div class="top-bar">
+      <div class="brand">
+        <div class="brand-title">HIBAR RETRO • 3D PS2</div>
+        <div class="brand-sub">Open Touge Free Roam &amp; Rival Territory</div>
+      </div>
+      <div class="top-actions">
+        <button id="btn-rotate" class="btn" type="button">🔄 HORIZONTAL</button>
+        <button id="btn-multi" class="btn" type="button">📱 2-HP</button>
+        <button id="btn-audio" class="btn active" type="button">🔊 AUDIO</button>
+      </div>
+    </div>
+
+    <div class="garage-body">
+      <!-- LEFT PANEL: 8 JDM CARS + 360 SHOWROOM -->
+      <div class="panel">
+        <div class="panel-title">
+          <span>1. PILIH MOBIL JDM (8 MODEL)</span>
+          <span id="garage-car-badge" style="color:var(--accent-2)">AE86 TRUENO</span>
+        </div>
+
+        <div id="car-grid" class="car-grid"></div>
+
+        <div class="showroom-box">
+          <canvas id="showroom-canvas"></canvas>
+          <div class="showroom-overlay-top">
+            <span class="badge" id="showroom-info">SHOWROOM 360° • GESER UTK PUTAR</span>
+            <span class="badge" id="room-status-badge">FREE ROAM READY</span>
+          </div>
+          <div class="showroom-overlay-bottom">
+            <button id="btn-auto-spin" class="btn active" type="button">↻ Auto Spin</button>
+            <button id="btn-popup-toggle" class="btn active" type="button">💡 Pop-Up</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL: REGION, RIVAL TARGET, TUNING & GRAPHICS/FPS -->
+      <div class="panel">
+        <div class="section-block">
+          <div class="panel-title">2. WILAYAH TOUGE &amp; TARGET DAERAH MUSUH</div>
+          <div class="row-2" style="margin-bottom:6px">
+            <div>
+              <label class="field-label" for="region-select">Wilayah Eksplor 3D</label>
+              <select id="region-select" class="ctrl-select">
+                <option value="akina">Akina Pass (Hairpin &amp; Summit)</option>
+                <option value="irohazaka">Irohazaka Loop (S-Curve &amp; Overlook)</option>
+                <option value="myogi">Myogi Night (Fast Touge &amp; Tunnel)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="target-rival-select">Tujuan Daerah Rival (Waypoint)</label>
+              <select id="target-rival-select" class="ctrl-select">
+                <option value="ryosuke">Ryosuke — Summit Overlook</option>
+                <option value="keisuke">Keisuke — Hairpin Five Yard</option>
+                <option value="takeshi">Takeshi — Cliff Guardrail Zone</option>
+                <option value="seiji">Seiji — Ridge Apex Point</option>
+                <option value="mako">Mako — Valley Lake Turn</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toggle-strip">
+            <button id="btn-water-cup" class="btn active" type="button">🥤 Gelas Air</button>
+            <button id="btn-auto-gas" class="btn active" type="button">⛽ Auto-Gas</button>
+            <button id="btn-drift-assist" class="btn active" type="button">🌀 Smart Drift</button>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="panel-title">
+            <span>3. SETTING MOBIL (CUSTOM TUNING)</span>
+            <div style="display:flex;gap:4px">
+              <button type="button" class="btn" style="padding:3px 7px;font-size:10px" data-preset="grip">Grip</button>
+              <button type="button" class="btn" style="padding:3px 7px;font-size:10px" data-preset="balanced">Balanced</button>
+              <button type="button" class="btn" style="padding:3px 7px;font-size:10px" data-preset="drift">Drift</button>
+            </div>
+          </div>
+
+          <div class="tune-row">
+            <div>
+              <span class="field-label">Sensitivitas Setir</span>
+              <input id="tune-steer" class="tune-slider" type="range" min="60" max="150" value="108" />
+            </div>
+            <span id="val-steer" class="tune-val">108%</span>
+          </div>
+
+          <div class="tune-row">
+            <div>
+              <span class="field-label">Sudut &amp; Daya Drift</span>
+              <input id="tune-drift" class="tune-slider" type="range" min="60" max="150" value="112" />
+            </div>
+            <span id="val-drift" class="tune-val">112%</span>
+          </div>
+
+          <div class="tune-row">
+            <div>
+              <span class="field-label">Rasio Gigi &amp; Top Speed</span>
+              <input id="tune-gear" class="tune-slider" type="range" min="75" max="135" value="100" />
+            </div>
+            <span id="val-gear" class="tune-val">100%</span>
+          </div>
+
+          <div class="tune-row">
+            <div>
+              <span class="field-label">Kestabilan Suspensi</span>
+              <input id="tune-susp" class="tune-slider" type="range" min="60" max="150" value="110" />
+            </div>
+            <span id="val-susp" class="tune-val">110%</span>
+          </div>
+        </div>
+
+        <div class="section-block">
+          <div class="panel-title">
+            <span>4. GRAFIK PS2 &amp; FPS LIMITER</span>
+            <span id="garage-fps-readout" style="color:var(--ok)">-- FPS</span>
+          </div>
+          <div class="row-2">
+            <div>
+              <label class="field-label" for="gfx-select">Kualitas Grafis</label>
+              <select id="gfx-select" class="ctrl-select">
+                <option value="low">LOW (Ultra Smooth)</option>
+                <option value="medium" selected>MEDIUM (PS2 Crisp)</option>
+                <option value="high">HIGH (3D Detail Penuh)</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="fps-select">Target FPS</label>
+              <select id="fps-select" class="ctrl-select">
+                <option value="auto" selected>AUTO (Anti-Drop)</option>
+                <option value="30">30 FPS (Stabil)</option>
+                <option value="60">60 FPS (Maksimal)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div id="selected-summary" class="selected-summary">AE86 Trueno • Akina Pass • Free Roam 3D</div>
+      <div style="display:flex;gap:8px;flex-shrink:0">
+        <button id="btn-reset-tune" class="btn" type="button">Reset</button>
+        <button id="btn-enter-roam" class="btn btn-primary" type="button">▶ MASUK EKSPLOR 3D</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD LAYER -->
+  <div id="hud-layer" class="hidden">
+    <div>
+      <div class="hud-top">
+        <div class="hud-box">
+          <div class="hud-label" id="hud-zone-label">FREE ROAM • AKINA PASS</div>
+          <div class="hud-num" id="hud-coords">X: 0 • Z: 0</div>
+        </div>
+
+        <div class="hud-box" style="text-align:center">
+          <div class="hud-label">SKOR &amp; RP</div>
+          <div class="hud-num" id="hud-score">0 <span style="font-size:11px;color:var(--accent-2)" id="hud-combo">x1</span></div>
+        </div>
+
+        <div class="hud-box" style="text-align:right">
+          <div class="hud-label">JARAK KE TARGET</div>
+          <div class="hud-num" id="hud-target-dist">-- m</div>
+        </div>
+
+        <div class="hud-controls-top">
+          <button id="hud-btn-rivals" class="btn btn-accent" type="button" style="padding:6px 9px;font-size:11px">🎯 LAWAN</button>
+          <button id="hud-btn-cam" class="btn" type="button" style="padding:6px 9px;font-size:11px">📷</button>
+          <button id="hud-btn-rotate" class="btn" type="button" style="padding:6px 9px;font-size:11px">🔄</button>
+          <button id="hud-btn-pause" class="btn" type="button" style="padding:6px 9px;font-size:11px">⏸</button>
+        </div>
+      </div>
+
+      <div class="hud-subrow">
+        <div class="hud-meters">
+          <div class="meter-pill">
+            <span>N2O</span>
+            <div class="meter-track"><div id="hud-n2o-bar" class="meter-fill" style="background:linear-gradient(90deg,#38bdf8,#818cf8)"></div></div>
+            <span id="hud-n2o-txt">100%</span>
+          </div>
+          <div id="hud-cup-pill" class="meter-pill">
+            <span>🥤 AIR</span>
+            <div class="meter-track"><div id="hud-cup-bar" class="meter-fill"></div></div>
+            <span id="hud-cup-txt">100%</span>
+          </div>
+          <div class="meter-pill" id="hud-callouts">FREE ROAM</div>
+          <div class="meter-pill" id="hud-fps-pill">60 FPS</div>
+        </div>
+
+        <div class="radar-box" title="Klik Radar untuk ganti target daerah lawan">
+          <canvas id="radar-canvas" width="96" height="96"></canvas>
+          <div id="radar-target-name" class="radar-caption">Target: Ryosuke</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;justify-content:center;margin-bottom:84px">
+      <div class="hud-box" style="padding:5px 14px;display:flex;align-items:baseline;gap:8px">
+        <span id="hud-speed" style="font-size:20px;font-weight:900;color:var(--accent)">0</span>
+        <span style="font-size:10px;font-weight:800;color:var(--muted)">KM/H</span>
+        <span id="hud-gear" style="font-size:12px;font-weight:900;color:var(--accent-2)">G1</span>
+        <span id="hud-battle-hud" class="hidden" style="font-size:11px;font-weight:900;color:#4ade80">• DUEL</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- RIVAL TERRITORY CHALLENGE PROMPT -->
+  <div id="zone-prompt" class="hidden">
+    <div class="zone-title" id="zone-prompt-title">ZONA MUSUH TERDETEKSI</div>
+    <div class="zone-desc" id="zone-prompt-desc">Kamu memasuki daerah kekuasaan rival. Pilih opsi duel atau lanjut eksplor.</div>
+    <div class="zone-actions">
+      <button id="btn-start-touge-duel" class="btn btn-primary" type="button">⚔️ Tantang 1v1 Touge</button>
+      <button id="btn-start-drift-duel" class="btn btn-accent" type="button">🌀 Tantang Drift Battle</button>
+      <button id="btn-dismiss-zone" class="btn" type="button">🛣️ Lanjut Eksplor</button>
+    </div>
+  </div>
+
+  <!-- TOUCH CONTROLS -->
+  <div id="touch-controls" class="hidden">
+    <div class="touch-pad touch-left">
+      <button id="t-left" class="t-btn" type="button" data-ctrl="left">◀<span>KIRI</span></button>
+      <button id="t-right" class="t-btn" type="button" data-ctrl="right">▶<span>KANAN</span></button>
+    </div>
+    <div class="touch-pad touch-right">
+      <button id="t-brake" class="t-btn brake" type="button" data-ctrl="brake">▼<span>REM</span></button>
+      <button id="t-drift" class="t-btn drift" type="button" data-ctrl="drift">⚡<span>DRIFT</span></button>
+      <button id="t-boost" class="t-btn boost" type="button" data-ctrl="boost">🔥<span>N2O</span></button>
+      <button id="t-gas" class="t-btn" type="button" data-ctrl="gas">▲<span>GAS</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- RIVAL TERRITORY PICKER / FAST TRAVEL MODAL -->
+<div id="rival-modal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="panel-title">
+      <span>PILIH LAWAN &amp; DAERAH KEKUASAAN</span>
+      <button id="btn-close-rival" class="btn" type="button" style="padding:3px 8px;font-size:11px">✕</button>
+    </div>
+    <p style="font-size:11px;color:var(--muted);line-height:1.4">
+      Pilih lawan untuk mengunci arah <b>Waypoint</b> di radar, lalu kendarai mobilmu menuju daerah mereka (atau pakai <b>Ke Zona</b> jika ingin langsung mampir).
+    </p>
+    <div id="rival-list-container" style="display:flex;flex-direction:column;gap:7px"></div>
+  </div>
+</div>
+
+<!-- PAUSE MODAL -->
+<div id="pause-modal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="panel-title"><span>JEDA EKSPLORASI (PAUSED)</span></div>
+    <div class="row-2">
+      <div>
+        <label class="field-label" for="pause-gfx">Kualitas Grafis</label>
+        <select id="pause-gfx" class="ctrl-select">
+          <option value="low">LOW (Ultra Smooth)</option>
+          <option value="medium">MEDIUM (PS2 Crisp)</option>
+          <option value="high">HIGH (3D Detail Penuh)</option>
+        </select>
+      </div>
+      <div>
+        <label class="field-label" for="pause-fps">Target FPS</label>
+        <select id="pause-fps" class="ctrl-select">
+          <option value="auto">AUTO</option>
+          <option value="30">30 FPS</option>
+          <option value="60">60 FPS</option>
+        </select>
+      </div>
+    </div>
+    <div class="toggle-strip">
+      <button id="pause-autogas" class="btn" type="button">⛽ Auto-Gas</button>
+      <button id="pause-driftassist" class="btn" type="button">🌀 Smart Drift</button>
+      <button id="pause-cam" class="btn" type="button">📷 Kamera</button>
+      <button id="pause-audio" class="btn" type="button">🔊 Audio</button>
+    </div>
+    <div class="row-3" style="margin-top:6px">
+      <button id="btn-resume" class="btn btn-primary" type="button">▶ Lanjut</button>
+      <button id="btn-end-duel" class="btn btn-accent" type="button">🛣️ Bebas Eksplor</button>
+      <button id="btn-to-garage" class="btn" type="button">🏠 Garasi</button>
+    </div>
+  </div>
+</div>
+
+<!-- FINISH / DUEL RESULT MODAL -->
+<div id="finish-modal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="panel-title"><span id="finish-title">HASIL DUEL DAERAH</span></div>
+    <div id="finish-stats" style="font-size:12px;line-height:1.65;color:#e2e8f0"></div>
+    <div class="row-2" style="margin-top:6px">
+      <button id="btn-finish-rematch" class="btn btn-accent" type="button">⚔️ Tanding Ulang</button>
+      <button id="btn-finish-roam" class="btn btn-primary" type="button">🛣️ Lanjut Eksplor Map</button>
+    </div>
+  </div>
+</div>
+
+<!-- 2-HP MULTIPLAYER ROOM MODAL -->
+<div id="multi-modal" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <div class="panel-title">
+      <span>MULTIPLAYER 2-HP ROOM (WEBRTC + AI FALLBACK)</span>
+      <button id="btn-close-multi" class="btn" type="button" style="padding:3px 8px;font-size:11px">✕</button>
+    </div>
+    <p style="font-size:11px;color:var(--muted);line-height:1.45">
+      Hubungkan 2 HP secara peer-to-peer tanpa server pusat dengan menyalin kode sinyal Offer/Answer. Jika belum terhubung, daerah rival otomatis dijaga oleh <b>AI Rival</b>.
+    </p>
+    <div class="row-2">
+      <div>
+        <label class="field-label" for="room-code-input">Kode Room</label>
+        <input id="room-code-input" class="ctrl-select" type="text" maxlength="10" value="HBR42" />
+      </div>
+      <div>
+        <label class="field-label">Status Koneksi</label>
+        <div id="rtc-status-text" class="badge" style="padding:7px 10px;text-align:center">Belum Terhubung (AI Aktif)</div>
+      </div>
+    </div>
+    <div class="row-3">
+      <button id="btn-rtc-host" class="btn btn-primary" type="button">1. Buat Offer</button>
+      <button id="btn-rtc-join" class="btn btn-accent" type="button">2. Jawab Offer</button>
+      <button id="btn-rtc-apply" class="btn" type="button">3. Terapkan</button>
+    </div>
+    <div>
+      <label class="field-label" for="rtc-local-sdp">Kode Sinyal Lokal</label>
+      <textarea id="rtc-local-sdp" class="sig-box" readonly placeholder="Klik 'Buat Offer' atau 'Jawab Offer'..."></textarea>
+    </div>
+    <div>
+      <label class="field-label" for="rtc-remote-sdp">Tempel Kode Sinyal dari HP Lain</label>
+      <textarea id="rtc-remote-sdp" class="sig-box" placeholder="Tempel kode lawan lalu klik 'Terapkan'..."></textarea>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const setText = (id, txt) => {
+    const el = $(id);
+    if (el && el.textContent !== String(txt)) el.textContent = String(txt);
+  };
+
+  let toastTimer = null;
+  function showToast(msg) {
+    try {
+      const el = $("toast");
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 2200);
+    } catch (_) {}
+  }
+
+  const memStore = {};
+  const storage = {
+    get(key) {
+      try {
+        return window.localStorage.getItem(key);
+      } catch (_) {
+        return Object.prototype.hasOwnProperty.call(memStore, key) ? memStore[key] : null;
+      }
+    },
+    set(key, val) {
+      try {
+        window.localStorage.setItem(key, val);
+      } catch (_) {
+        memStore[key] = String(val);
+      }
+    }
+  };
+
+  // 8 PS2-era JDM Cars
+  const CARS = [
+    { id: "ae86", name: "AE86 Trueno Panda", short: "AE86 Trueno", drive: "FR", engine: "4A-GE 20V", color: "#f8fafc", accent: "#0f172a", rim: "#cbd5e1", popup: true, wing: "lip", tail: "panda", topSpeed: 186, accel: 0.94, grip: 0.9, drift: 1.08, weight: 0.78 },
+    { id: "fd3s", name: "RX-7 FD3S Sunburst", short: "RX-7 FD3S", drive: "FR", engine: "13B-REW Twin-Turbo", color: "#facc15", accent: "#1e293b", rim: "#eab308", popup: true, wing: "gt", tail: "fd", topSpeed: 206, accel: 1.04, grip: 0.94, drift: 1.1, topDrift: 1.1, weight: 0.85 },
+    { id: "fc3s", name: "RX-7 FC3S Comet", short: "RX-7 FC3S", drive: "FR", engine: "13BT Rotary", color: "#e2e8f0", accent: "#334155", rim: "#94a3b8", popup: true, wing: "duck", tail: "fc", topSpeed: 194, accel: 0.98, grip: 0.92, drift: 1.04, weight: 0.86 },
+    { id: "r32", name: "Skyline GT-R R32", short: "GT-R R32", drive: "AWD", engine: "RB26DETT ATTESA", color: "#1e293b", accent: "#64748b", rim: "#e2e8f0", popup: false, wing: "gt", tail: "r32", topSpeed: 214, accel: 1.1, grip: 1.08, drift: 0.9, weight: 1.06 },
+    { id: "evo3", name: "Lancer Evo III WRC", short: "LanEvo III", drive: "AWD", engine: "4G63T Rally", color: "#eab308", accent: "#dc2626", rim: "#f8fafc", popup: false, wing: "wrc", tail: "evo", topSpeed: 208, accel: 1.08, grip: 1.05, drift: 0.94, weight: 0.98 },
+    { id: "eg6", name: "Civic EG6 SiR-II", short: "Civic EG6", drive: "FF", engine: "B16A VTEC", color: "#ef4444", accent: "#18181b", rim: "#f1f5f9", popup: false, wing: "lip", tail: "eg6", topSpeed: 188, accel: 1.0, grip: 0.97, drift: 0.84, weight: 0.76 },
+    { id: "s13", name: "Silvia S13 Two-Tone", short: "Silvia S13", drive: "FR", engine: "SR20DET", color: "#2dd4bf", accent: "#475569", rim: "#e2e8f0", popup: true, wing: "duck", tail: "s13", topSpeed: 196, accel: 1.0, grip: 0.91, drift: 1.14, weight: 0.82 },
+    { id: "sileighty", name: "Sileighty Impact Blue", short: "Sileighty", drive: "FR", engine: "SR20DET Kouki", color: "#3b82f6", accent: "#1d4ed8", rim: "#bfdbfe", popup: false, wing: "gt", tail: "sileighty", topSpeed: 200, accel: 1.02, grip: 0.93, drift: 1.12, weight: 0.84 }
+  ];
+
+  // Rival Territories along the continuous loop track (fraction 0..1 of loop length)
+  const RIVAL_TERRITORIES = [
+    { key: "ryosuke", boss: "Ryosuke Takahashi", zoneName: "Summit Overlook", carId: "fc3s", pace: 1.02, posFrac: 0.14, color: "#e2e8f0", desc: "Raja garis balap presisi di puncak gunung. Menang duel untuk +4.500 RP." },
+    { key: "keisuke", boss: "Keisuke Takahashi", zoneName: "Hairpin Five Yard", carId: "fd3s", pace: 1.05, posFrac: 0.32, color: "#facc15", desc: "Spesialis akselerasi keluar tikungan jepit di zona Hairpin Five." },
+    { key: "takeshi", boss: "Takeshi Nakazato", zoneName: "Cliff Guardrail Zone", carId: "r32", pace: 1.04, posFrac: 0.52, color: "#64748b", desc: "Traksi AWD brutal di jalur tebing batu dengan kecepatan tinggi." },
+    { key: "seiji", boss: "Seiji Iwaki", zoneName: "Ridge Apex Point", carId: "evo3", pace: 1.07, posFrac: 0.71, color: "#eab308", desc: "Pengereman lambat & agresif di punggungan gunung." },
+    { key: "mako", boss: "Mako Sato", zoneName: "Valley Lake Turn", carId: "sileighty", pace: 1.01, posFrac: 0.89, color: "#3b82f6", desc: "Sudut drift lebar dan halus di tikungan tepi lembah." }
+  ];
+
+  const REGIONS = {
+    akina: { name: "Akina Pass", segs: 320, segLen: 16, curveAmp: 0.011, hillAmp: 14, roadHalf: 11.5 },
+    irohazaka: { name: "Irohazaka Loop", segs: 360, segLen: 15, curveAmp: 0.0145, hillAmp: 18, roadHalf: 11.0 },
+    myogi: { name: "Myogi Night", segs: 300, segLen: 17, curveAmp: 0.009, hillAmp: 11, roadHalf: 12.2 }
+  };
+
+  const state = {
+    screen: "garage", // garage | roaming | paused | finished
+    carIdx: 0,
+    regionId: "akina",
+    targetRivalKey: "ryosuke",
+    gfx: "medium",
+    fpsCap: "auto",
+    waterCup: true,
+    autoGas: true,
+    driftAssist: true,
+    popupOpen: true,
+    popupAnim: 1,
+    autoSpin: true,
+    audioOn: true,
+    camMode: 0, // 0 chase, 1 hood
+    forceLandscape: false,
+    physicalLandscape: false,
+    tune: { steer: 108, drift: 112, gear: 100, susp: 110 },
+    showroomAngle: 0.55,
+    showroomVel: 0,
+    showroomPitch: 0.14
+  };
+
+  try {
+    const saved = JSON.parse(storage.get("hibar_retro_3d_roam_v1") || "null");
+    if (saved && typeof saved === "object") {
+      if (typeof saved.carIdx === "number" && CARS[saved.carIdx]) state.carIdx = saved.carIdx;
+      if (saved.regionId && REGIONS[saved.regionId]) state.regionId = saved.regionId;
+      if (saved.targetRivalKey && RIVAL_TERRITORIES.some((r) => r.key === saved.targetRivalKey)) {
+        state.targetRivalKey = saved.targetRivalKey;
+      }
+      if (["low", "medium", "high"].includes(saved.gfx)) state.gfx = saved.gfx;
+      if (["auto", "30", "60"].includes(String(saved.fpsCap))) state.fpsCap = String(saved.fpsCap);
+      if (typeof saved.waterCup === "boolean") state.waterCup = saved.waterCup;
+      if (typeof saved.autoGas === "boolean") state.autoGas = saved.autoGas;
+      if (typeof saved.driftAssist === "boolean") state.driftAssist = saved.driftAssist;
+      if (typeof saved.audioOn === "boolean") state.audioOn = saved.audioOn;
+      if (typeof saved.forceLandscape === "boolean") state.forceLandscape = saved.forceLandscape;
+      if (saved.tune && typeof saved.tune === "object") {
+        state.tune.steer = clamp(Number(saved.tune.steer) || 108, 60, 150);
+        state.tune.drift = clamp(Number(saved.tune.drift) || 112, 60, 150);
+        state.tune.gear = clamp(Number(saved.tune.gear) || 100, 75, 135);
+        state.tune.susp = clamp(Number(saved.tune.susp) || 110, 60, 150);
+      }
+    }
+  } catch (_) {}
+
+  function savePrefs() {
+    storage.set("hibar_retro_3d_roam_v1", JSON.stringify({
+      carIdx: state.carIdx,
+      regionId: state.regionId,
+      targetRivalKey: state.targetRivalKey,
+      gfx: state.gfx,
+      fpsCap: state.fpsCap,
+      waterCup: state.waterCup,
+      autoGas: state.autoGas,
+      driftAssist: state.driftAssist,
+      audioOn: state.audioOn,
+      forceLandscape: state.forceLandscape,
+      tune: state.tune
+    }));
+  }
+
+  function clamp(v, min, max) {
+    return v < min ? min : (v > max ? max : v);
+  }
+
+  function lerp(a, b, t) {
+    return a + (b - a) * t;
+  }
+
+  function modLoop(val, len) {
+    return ((val % len) + len) % len;
+  }
+
+  function shortestLoopDelta(fromS, toS, len) {
+    let d = (toS - fromS) % len;
+    if (d > len * 0.5) d -= len;
+    if (d < -len * 0.5) d += len;
+    return d;
+  }
+
+  // Viewport & Orientation
+  const stageEl = $("app-stage");
+  const mainCanvas = $("game-canvas");
+  const mainCtx = mainCanvas.getContext("2d", { alpha: false });
+  const showroomCanvas = $("showroom-canvas");
+  const showroomCtx = showroomCanvas.getContext("2d", { alpha: true });
+  const radarCanvas = $("radar-canvas");
+  const radarCtx = radarCanvas.getContext("2d", { alpha: true });
+
+  let viewW = window.innerWidth || 800;
+  let viewH = window.innerHeight || 450;
+  let isRotated90 = false;
+
+  const keys = { left: false, right: false, gas: false, brake: false, drift: false, boost: false };
+  const touchState = { left: false, right: false, gas: false, brake: false, drift: false, boost: false };
+  const activeTouches = new Map();
+
+  function clearInputs() {
+    keys.left = keys.right = keys.gas = keys.brake = keys.drift = keys.boost = false;
+    touchState.left = touchState.right = touchState.gas = touchState.brake = touchState.drift = touchState.boost = false;
+    activeTouches.clear();
+    document.querySelectorAll(".t-btn.pressed").forEach((b) => b.classList.remove("pressed"));
+  }
+
+  function syncViewport() {
+    try {
+      const vv = window.visualViewport;
+      const rawW = Math.max(280, Math.floor((vv && vv.width) || window.innerWidth || document.documentElement.clientWidth || 800));
+      const rawH = Math.max(240, Math.floor((vv && vv.height) || window.innerHeight || document.documentElement.clientHeight || 450));
+
+      state.physicalLandscape = rawW >= rawH;
+      if (state.physicalLandscape && state.forceLandscape) {
+        state.forceLandscape = false;
+      }
+
+      isRotated90 = Boolean(state.forceLandscape && !state.physicalLandscape);
+
+      if (isRotated90) {
+        viewW = rawH;
+        viewH = rawW;
+        stageEl.classList.add("force-landscape");
+        stageEl.style.width = `${rawH}px`;
+        stageEl.style.height = `${rawW}px`;
+        stageEl.style.left = `${(rawW - rawH) / 2}px`;
+        stageEl.style.top = `${(rawH - rawW) / 2}px`;
+      } else {
+        viewW = rawW;
+        viewH = rawH;
+        stageEl.classList.remove("force-landscape");
+        stageEl.style.width = `${rawW}px`;
+        stageEl.style.height = `${rawH}px`;
+        stageEl.style.left = "0px";
+        stageEl.style.top = "0px";
+      }
+
+      const gfxScale = state.gfx === "low" ? 0.85 : (state.gfx === "medium" ? 1.0 : Math.min(window.devicePixelRatio || 1, 1.4));
+      const targetW = Math.max(280, Math.floor(viewW * gfxScale));
+      const targetH = Math.max(200, Math.floor(viewH * gfxScale));
+      if (mainCanvas.width !== targetW || mainCanvas.height !== targetH) {
+        mainCanvas.width = targetW;
+        mainCanvas.height = targetH;
+      }
+
+      if (showroomCanvas) {
+        const rect = showroomCanvas.getBoundingClientRect();
+        const sW = Math.max(160, Math.floor(rect.width || 240));
+        const sH = Math.max(110, Math.floor(rect.height || 140));
+        if (showroomCanvas.width !== sW || showroomCanvas.height !== sH) {
+          showroomCanvas.width = sW;
+          showroomCanvas.height = sH;
+        }
+      }
+
+      const rotBtn = $("btn-rotate");
+      if (rotBtn) {
+        rotBtn.classList.toggle("active", isRotated90);
+        rotBtn.textContent = isRotated90 ? "🔄 NORMAL" : "🔄 HORIZONTAL";
+      }
+      clearInputs();
+    } catch (_) {}
+  }
+
+  function toggleHorizontalMode() {
+    clearInputs();
+    if (state.physicalLandscape) {
+      state.forceLandscape = false;
+      showToast("Layar sudah horizontal");
+      syncViewport();
+      return;
+    }
+    state.forceLandscape = !state.forceLandscape;
+    syncViewport();
+    savePrefs();
+    showToast(state.forceLandscape ? "Mode Horizontal (90°) Aktif" : "Kembali ke Orientasi Normal");
+    try {
+      if (state.forceLandscape && document.documentElement.requestFullscreen && !document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      }
+    } catch (_) {}
+  }
+
+  // Procedural WebAudio Engine & Eurobeat
+  const audioSys = {
+    ctx: null,
+    engineOsc: null,
+    engineGain: null,
+    euroTimer: null,
+    stepIdx: 0,
+    ensure() {
+      if (!state.audioOn) return null;
+      try {
+        if (!this.ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          this.ctx = new AC();
+        }
+        if (this.ctx.state === "suspended") this.ctx.resume().catch(() => {});
+        if (!this.engineOsc) {
+          this.engineOsc = this.ctx.createOscillator();
+          this.engineGain = this.ctx.createGain();
+          this.engineOsc.type = "sawtooth";
+          this.engineOsc.frequency.value = 65;
+          this.engineGain.gain.value = 0.0001;
+          this.engineOsc.connect(this.engineGain);
+          this.engineGain.connect(this.ctx.destination);
+          this.engineOsc.start();
+        }
+        return this.ctx;
+      } catch (_) {
+        return null;
+      }
+    },
+    updateEngine(speedKmh, active) {
+      if (!state.audioOn || !this.ctx || !this.engineOsc || !this.engineGain) {
+        if (this.engineGain && this.ctx) this.engineGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.05);
+        return;
+      }
+      try {
+        const now = this.ctx.currentTime;
+        if (!active) {
+          this.engineGain.gain.setTargetAtTime(0.0001, now, 0.06);
+          return;
+        }
+        const rpmMod = (speedKmh % 34) / 34;
+        const freq = 58 + Math.min(speedKmh, 220) * 0.45 + rpmMod * 55;
+        this.engineOsc.frequency.setTargetAtTime(freq, now, 0.04);
+        this.engineGain.gain.setTargetAtTime(0.032, now, 0.05);
+      } catch (_) {}
+    },
+    startEurobeat() {
+      this.stopEurobeat();
+      if (!state.audioOn) return;
+      const notes = [110, 110, 130.81, 146.83, 164.81, 146.83, 130.81, 98];
+      const stepMs = Math.round((60000 / 155) / 2);
+      this.euroTimer = setInterval(() => {
+        if (!state.audioOn || state.screen !== "roaming") return;
+        const ctx = this.ensure();
+        if (!ctx) return;
+        try {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.value = notes[this.stepIdx % notes.length];
+          this.stepIdx++;
+          const t = ctx.currentTime;
+          gain.gain.setValueAtTime(0.02, t);
+          gain.gain.exponentialRampToValueAtTime(0.0008, t + (stepMs / 1000) * 0.85);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(t);
+          osc.stop(t + (stepMs / 1000) * 0.9);
+        } catch (_) {}
+      }, stepMs);
+    },
+    stopEurobeat() {
+      if (this.euroTimer) {
+        clearInterval(this.euroTimer);
+        this.euroTimer = null;
+      }
+    }
+  };
+
+  // Controls binding
+  function setCtrl(ctrl, isDown) {
+    if (!ctrl || !Object.prototype.hasOwnProperty.call(touchState, ctrl)) return;
+    touchState[ctrl] = isDown;
+    const btn = document.querySelector(`.t-btn[data-ctrl="${ctrl}"]`);
+    if (btn) btn.classList.toggle("pressed", isDown);
+  }
+
+  function refreshTouchFromMap() {
+    const counts = { left: 0, right: 0, gas: 0, brake: 0, drift: 0, boost: 0 };
+    activeTouches.forEach((ctrl) => {
+      if (Object.prototype.hasOwnProperty.call(counts, ctrl)) counts[ctrl]++;
+    });
+    Object.keys(counts).forEach((k) => setCtrl(k, counts[k] > 0));
+  }
+
+  function findCtrlFromTarget(el) {
+    if (!el || typeof el.closest !== "function") return null;
+    const btn = el.closest(".t-btn[data-ctrl]");
+    return btn ? btn.getAttribute("data-ctrl") : null;
+  }
+
+  window.addEventListener("keydown", (e) => {
+    const code = e.code;
+    if (["ArrowLeft", "KeyA"].includes(code)) { keys.left = true; if (state.screen === "roaming") e.preventDefault(); }
+    if (["ArrowRight", "KeyD"].includes(code)) { keys.right = true; if (state.screen === "roaming") e.preventDefault(); }
+    if (["ArrowUp", "KeyW"].includes(code)) { keys.gas = true; if (state.screen === "roaming") e.preventDefault(); }
+    if (["ArrowDown", "KeyS"].includes(code)) { keys.brake = true; if (state.screen === "roaming") e.preventDefault(); }
+    if (code === "Space") { keys.drift = true; if (state.screen === "roaming") e.preventDefault(); }
+    if (["ShiftLeft", "ShiftRight", "KeyN", "KeyE"].includes(code)) keys.boost = true;
+    if (code === "KeyC" && state.screen === "roaming") cycleCam();
+    if (code === "Escape" || code === "KeyP") {
+      if (state.screen === "roaming") openPause();
+      else if (state.screen === "paused") resumeRoam();
+    }
+  }, { passive: false });
+
+  window.addEventListener("keyup", (e) => {
+    const code = e.code;
+    if (["ArrowLeft", "KeyA"].includes(code)) keys.left = false;
+    if (["ArrowRight", "KeyD"].includes(code)) keys.right = false;
+    if (["ArrowUp", "KeyW"].includes(code)) keys.gas = false;
+    if (["ArrowDown", "KeyS"].includes(code)) keys.brake = false;
+    if (code === "Space") keys.drift = false;
+    if (["ShiftLeft", "ShiftRight", "KeyN", "KeyE"].includes(code)) keys.boost = false;
+  });
+
+  const touchControlsEl = $("touch-controls");
+  touchControlsEl.addEventListener("touchstart", (e) => {
+    if (state.screen !== "roaming") return;
+    e.preventDefault();
+    audioSys.ensure();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      const ctrl = findCtrlFromTarget(t.target);
+      if (ctrl) activeTouches.set(t.identifier, ctrl);
+    }
+    refreshTouchFromMap();
+  }, { passive: false });
+
+  touchControlsEl.addEventListener("touchmove", (e) => {
+    if (state.screen !== "roaming") return;
+    e.preventDefault();
+    for (let i = 0; i < e.changedTouches.length; i++) {
+      const t = e.changedTouches[i];
+      const targetEl = document.elementFromPoint(t.clientX, t.clientY) || t.target;
+      const ctrl = findCtrlFromTarget(targetEl);
+      if (ctrl) activeTouches.set(t.identifier, ctrl);
+      else activeTouches.delete(t.identifier);
+    }
+    refreshTouchFromMap();
+  }, { passive: false });
+
+  const endTouches = (e) => {
+    for (let i = 0; i < e.changedTouches.length; i++) activeTouches.delete(e.changedTouches[i].identifier);
+    refreshTouchFromMap();
+  };
+  touchControlsEl.addEventListener("touchend", endTouches, { passive: false });
+  touchControlsEl.addEventListener("touchcancel", endTouches, { passive: false });
+
+  document.querySelectorAll(".t-btn[data-ctrl]").forEach((btn) => {
+    const ctrl = btn.getAttribute("data-ctrl");
+    btn.addEventListener("pointerdown", (e) => {
+      if (e.pointerType === "touch") return;
+      e.preventDefault();
+      audioSys.ensure();
+      setCtrl(ctrl, true);
+    });
+    const up = () => setCtrl(ctrl, false);
+    btn.addEventListener("pointerup", up);
+    btn.addEventListener("pointercancel", up);
+    btn.addEventListener("pointerleave", up);
+  });
+
+  // Showroom 360 drag
+  let srDragging = false;
+  let srLastX = 0;
+  let srLastY = 0;
+  showroomCanvas.addEventListener("pointerdown", (e) => {
+    srDragging = true;
+    state.autoSpin = false;
+    state.showroomVel = 0;
+    $("btn-auto-spin").classList.remove("active");
+    srLastX = e.clientX;
+    srLastY = e.clientY;
+    try { showroomCanvas.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  showroomCanvas.addEventListener("pointermove", (e) => {
+    if (!srDragging) return;
+    const dx = e.clientX - srLastX;
+    const dy = e.clientY - srLastY;
+    srLastX = e.clientX;
+    srLastY = e.clientY;
+    const dir = isRotated90 ? -1 : 1;
+    const dAng = dx * 0.015 * dir;
+    state.showroomAngle += dAng;
+    state.showroomVel = dAng;
+    state.showroomPitch = clamp(state.showroomPitch + dy * 0.004, -0.04, 0.34);
+  });
+  const endSrDrag = () => { srDragging = false; };
+  showroomCanvas.addEventListener("pointerup", endSrDrag);
+  showroomCanvas.addEventListener("pointercancel", endSrDrag);
+
+  // Pooled particles
+  const MAX_PARTICLES = 80;
+  const particles = Array.from({ length: MAX_PARTICLES }, () => ({
+    active: false, x: 0, y: 0, vx: 0, vy: 0, size: 6, life: 0, maxLife: 0.5, kind: "smoke"
+  }));
+  let pCursor = 0;
+  function spawnParticle(x, y, vx, vy, size, maxLife, kind) {
+    if (state.gfx === "low" && kind === "smoke" && Math.random() > 0.35) return;
+    const p = particles[pCursor];
+    pCursor = (pCursor + 1) % MAX_PARTICLES;
+    p.active = true;
+    p.x = x; p.y = y; p.vx = vx; p.vy = vy;
+    p.size = size; p.life = maxLife; p.maxLife = maxLife; p.kind = kind;
+  }
+
+  function updateParticles(dt) {
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+      const p = particles[i];
+      if (!p.active) continue;
+      p.life -= dt;
+      if (p.life <= 0) { p.active = false; continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      if (p.kind === "smoke") {
+        p.size += dt * 15;
+        p.vx *= 0.96;
+      } else {
+        p.vy += dt * 130;
+      }
+    }
+  }
+
+  // World Map & Free Roam + Rival Territory Duel State
+  let worldNodes = []; // Closed 3D loop of road waypoints: { x, y, z, heading, curve, width, propTree, propLamp, signDir }
+  let totalLoopLen = 4000;
+
+  const roam = {
+    s: 120, // arc length along loop (meters)
+    lat: 0, // lateral offset (-1..+1 relative to roadHalf)
+    latVel: 0,
+    speed: 0, // km/h
+    steerSmooth: 0,
+    driftAngle: 0,
+    driftVel: 0,
+    bodyRoll: 0,
+    bodyPitch: 0,
+    wheelSpin: 0,
+    drifting: false,
+    n2o: 100,
+    boosting: false,
+    cupWater: 100,
+    score: 0,
+    combo: 1,
+    comboTimer: 0,
+    callout: "FREE ROAM",
+    calloutTimer: 0,
+    camLagX: 0,
+    camShake: 0,
+    camFov: 0,
+    // Rival territory & battle state
+    activeZoneKey: null,
+    promptDismissedFor: null,
+    duelActive: false,
+    duelType: "touge", // "touge" | "drift"
+    duelRival: RIVAL_TERRITORIES[0],
+    duelRivalCar: CARS[2],
+    duelRivalS: 160,
+    duelRivalLat: 0.2,
+    duelRivalSpeed: 80,
+    duelRivalDrifting: false,
+    duelTimer: 0,
+    duelDistGoal: 950,
+    duelDistDone: 0,
+    duelRivalDistDone: 0,
+    duelPlayerDriftPts: 0,
+    duelRivalDriftPts: 0,
+    remoteConnected: false,
+    lastRemoteTs: 0
+  };
+
+  function buildWorldLoop(regionId) {
+    const reg = REGIONS[regionId] || REGIONS.akina;
+    const nodes = [];
+    let x = 0;
+    let y = 0;
+    let z = 0;
+    let heading = 0;
+    let accumLen = 0;
+
+    for (let i = 0; i < reg.segs; i++) {
+      const p = i / reg.segs;
+      const curve =
+        Math.sin(p * Math.PI * 6) * reg.curveAmp +
+        Math.cos(p * Math.PI * 14) * reg.curveAmp * 0.72;
+      const slope = -0.18 + Math.sin(p * Math.PI * 5) * 0.45 + Math.cos(p * Math.PI * 11) * 0.25;
+
+      nodes.push({
+        x,
+        y,
+        z,
+        heading,
+        curve,
+        slope,
+        width: reg.roadHalf,
+        s: accumLen,
+        hasLamp: i % 9 === 0,
+        hasTreeL: (i * 5) % 4 === 0,
+        hasTreeR: (i * 7) % 5 === 0,
+        signDir: Math.abs(curve) > reg.curveAmp * 0.85 && i % 5 === 0 ? Math.sign(curve) : 0
+      });
+
+      x += Math.sin(heading) * reg.segLen;
+      z += Math.cos(heading) * reg.segLen;
+      y += slope * (reg.hillAmp * 0.08);
+      heading += curve * reg.segLen;
+      accumLen += reg.segLen;
+    }
+
+    // Smoothly close the loop so heading & position wrap seamlessly
+    const last = nodes[nodes.length - 1];
+    const first = nodes[0];
+    const endHeading = last.heading + last.curve * reg.segLen;
+    const dHeading = shortestLoopDelta(endHeading, first.heading, Math.PI * 2);
+    for (let i = 0; i < nodes.length; i++) {
+      const t = i / nodes.length;
+      nodes[i].heading += dHeading * t;
+    }
+
+    worldNodes = nodes;
+    totalLoopLen = accumLen;
+  }
+
+  function sampleNodeAtS(sVal) {
+    if (!worldNodes.length) return { x: 0, y: 0, z: 0, heading: 0, curve: 0, slope: 0, width: 11.5, s: 0 };
+    const wrapped = modLoop(sVal, totalLoopLen);
+    const exactIdx = (wrapped / totalLoopLen) * worldNodes.length;
+    const i0 = Math.floor(exactIdx) % worldNodes.length;
+    const i1 = (i0 + 1) % worldNodes.length;
+    const frac = exactIdx - Math.floor(exactIdx);
+    const n0 = worldNodes[i0];
+    const n1 = worldNodes[i1];
+
+    return {
+      x: lerp(n0.x, n1.x, frac),
+      y: lerp(n0.y, n1.y, frac),
+      z: lerp(n0.z, n1.z, frac),
+      heading: n0.heading + shortestLoopDelta(n0.heading, n1.heading, Math.PI * 2) * frac,
+      curve: lerp(n0.curve, n1.curve, frac),
+      slope: lerp(n0.slope, n1.slope, frac),
+      width: lerp(n0.width, n1.width, frac),
+      s: wrapped
+    };
+  }
+
+  function getTargetRival() {
+    return RIVAL_TERRITORIES.find((r) => r.key === state.targetRivalKey) || RIVAL_TERRITORIES[0];
+  }
+
+  function setCallout(text, pts) {
+    roam.callout = text;
+    roam.calloutTimer = 1.4;
+    if (pts > 0) {
+      roam.score += Math.round(pts * roam.combo);
+      roam.combo = Math.min(8, roam.combo + 0.5);
+      roam.comboTimer = 3.2;
+    }
+  }
+
+  function enterFreeRoam() {
+    audioSys.ensure();
+    clearInputs();
+    buildWorldLoop(state.regionId);
+
+    for (let i = 0; i < MAX_PARTICLES; i++) particles[i].active = false;
+
+    roam.s = 40;
+    roam.lat = 0;
+    roam.latVel = 0;
+    roam.speed = 65;
+    roam.steerSmooth = 0;
+    roam.driftAngle = 0;
+    roam.driftVel = 0;
+    roam.bodyRoll = 0;
+    roam.bodyPitch = 0;
+    roam.wheelSpin = 0;
+    roam.drifting = false;
+    roam.n2o = 100;
+    roam.boosting = false;
+    roam.cupWater = 100;
+    roam.score = 0;
+    roam.combo = 1;
+    roam.comboTimer = 0;
+    roam.callout = "EKSPLOR TOUGE";
+    roam.calloutTimer = 1.5;
+    roam.activeZoneKey = null;
+    roam.promptDismissedFor = null;
+    roam.duelActive = false;
+
+    state.screen = "roaming";
+    $("garage-screen").classList.add("hidden");
+    $("pause-modal").classList.add("hidden");
+    $("finish-modal").classList.add("hidden");
+    $("zone-prompt").classList.add("hidden");
+    $("hud-layer").classList.remove("hidden");
+    $("touch-controls").classList.remove("hidden");
+    $("hud-cup-pill").classList.toggle("hidden", !state.waterCup);
+    $("hud-battle-hud").classList.add("hidden");
+
+    const reg = REGIONS[state.regionId] || REGIONS.akina;
+    setText("hud-zone-label", `FREE ROAM • ${reg.name.toUpperCase()}`);
+    audioSys.startEurobeat();
+    syncViewport();
+  }
+
+  function teleportToRivalZone(rivalKey) {
+    const r = RIVAL_TERRITORIES.find((item) => item.key === rivalKey) || RIVAL_TERRITORIES[0];
+    state.targetRivalKey = r.key;
+    savePrefs();
+    roam.s = modLoop(r.posFrac * totalLoopLen - 65, totalLoopLen);
+    roam.lat = 0;
+    roam.latVel = 0;
+    roam.speed = 70;
+    roam.promptDismissedFor = null;
+    $("rival-modal").classList.add("hidden");
+    showToast(`Menuju Daerah ${r.boss} (${r.zoneName})`);
+  }
+
+  function startDuel(type) {
+    const r = roam.duelRival || getTargetRival();
+    roam.duelActive = true;
+    roam.duelType = type;
+    roam.duelRival = r;
+    const chosenCar = CARS.find((c) => c.id === r.carId) || CARS[2];
+    roam.duelRivalCar = chosenCar.id === CARS[state.carIdx].id ? CARS[(state.carIdx + 1) % CARS.length] : chosenCar;
+    roam.duelRivalS = modLoop(roam.s + 24, totalLoopLen);
+    roam.duelRivalLat = 0.25;
+    roam.duelRivalSpeed = 85;
+    roam.duelRivalDrifting = false;
+    roam.duelTimer = 0;
+    roam.duelDistGoal = 900;
+    roam.duelDistDone = 0;
+    roam.duelRivalDistDone = 24;
+    roam.duelPlayerDriftPts = 0;
+    roam.duelRivalDriftPts = 0;
+
+    $("zone-prompt").classList.add("hidden");
+    $("hud-battle-hud").classList.remove("hidden");
+    setText("hud-battle-hud", type === "drift" ? "• DRIFT BATTLE" : "• 1V1 TOUGE");
+    setCallout(type === "drift" ? `DRIFT BATTLE VS ${r.boss.toUpperCase()}!` : `1V1 TOUGE VS ${r.boss.toUpperCase()}!`, 0);
+    showToast(`Duel dimulai melawan ${r.boss}!`);
+  }
+
+  function endDuelToRoam() {
+    roam.duelActive = false;
+    roam.promptDismissedFor = roam.duelRival ? roam.duelRival.key : null;
+    $("hud-battle-hud").classList.add("hidden");
+    $("zone-prompt").classList.add("hidden");
+    $("finish-modal").classList.add("hidden");
+    if (state.screen === "paused") resumeRoam();
+    else state.screen = "roaming";
+    $("touch-controls").classList.remove("hidden");
+    setCallout("BEBAS EKSPLOR", 0);
+  }
+
+  function finishDuel() {
+    roam.duelActive = false;
+    state.screen = "finished";
+    audioSys.stopEurobeat();
+    audioSys.updateEngine(0, false);
+
+    const r = roam.duelRival || getTargetRival();
+    const won = roam.duelType === "drift"
+      ? roam.duelPlayerDriftPts >= roam.duelRivalDriftPts
+      : roam.duelDistDone >= roam.duelRivalDistDone;
+
+    const reward = won ? 4500 : 1200;
+    roam.score += reward;
+
+    setText("finish-title", won ? `MENANG DI ${r.zoneName.toUpperCase()}!` : `KALAH DI ${r.zoneName.toUpperCase()}`);
+    $("finish-stats").innerHTML = `
+      <div><b>Lawan:</b> ${r.boss} (${roam.duelRivalCar.short}) — <i>${r.zoneName}</i></div>
+      <div><b>Tipe Duel:</b> ${roam.duelType === "drift" ? "Drift Battle" : "1v1 Touge Sprint"}</div>
+      ${roam.duelType === "drift"
+        ? `<div><b>Skor Drift Kamu vs Lawan:</b> ${Math.round(roam.duelPlayerDriftPts)} vs ${Math.round(roam.duelRivalDriftPts)}</div>`
+        : `<div><b>Jarak Tempuh Kamu vs Lawan:</b> ${Math.round(roam.duelDistDone)}m vs ${Math.round(roam.duelRivalDistDone)}m</div>`
+      }
+      <div><b>Waktu Duel:</b> ${roam.duelTimer.toFixed(1)} dtk</div>
+      <div style="margin-top:4px;color:var(--ok)"><b>Hadiah Duel: +${reward.toLocaleString("id-ID")} RP (Total Skor: ${roam.score.toLocaleString("id-ID")})</b></div>
+    `;
+    $("touch-controls").classList.add("hidden");
+    $("finish-modal").classList.remove("hidden");
+  }
+
+  function openPause() {
+    if (state.screen !== "roaming") return;
+    clearInputs();
+    state.screen = "paused";
+    $("pause-gfx").value = state.gfx;
+    $("pause-fps").value = state.fpsCap;
+    syncPauseButtons();
+    $("pause-modal").classList.remove("hidden");
+    audioSys.updateEngine(0, false);
+  }
+
+  function resumeRoam() {
+    if (state.screen !== "paused") return;
+    clearInputs();
+    state.screen = "roaming";
+    $("pause-modal").classList.add("hidden");
+    if (state.audioOn) audioSys.startEurobeat();
+    syncViewport();
+  }
+
+  function returnToGarage() {
+    clearInputs();
+    state.screen = "garage";
+    roam.duelActive = false;
+    audioSys.stopEurobeat();
+    audioSys.updateEngine(0, false);
+    $("hud-layer").classList.add("hidden");
+    $("touch-controls").classList.add("hidden");
+    $("zone-prompt").classList.add("hidden");
+    $("pause-modal").classList.add("hidden");
+    $("finish-modal").classList.add("hidden");
+    $("garage-screen").classList.remove("hidden");
+    syncViewport();
+    renderGarageUI();
+  }
+
+  // Smooth spring physics step for Free Roam & Duel
+  function stepRoamPhysics(dt) {
+    if (state.screen !== "roaming") return;
+
+    const car = CARS[state.carIdx];
+    const steerMult = state.tune.steer / 100;
+    const driftMult = state.tune.drift / 100;
+    const gearMult = state.tune.gear / 100;
+    const suspMult = state.tune.susp / 100;
+
+    const inLeft = keys.left || touchState.left;
+    const inRight = keys.right || touchState.right;
+    const inBrake = keys.brake || touchState.brake;
+    const inDrift = keys.drift || touchState.drift;
+    const inBoost = keys.boost || touchState.boost;
+    const inGas = keys.gas || touchState.gas || (state.autoGas && !inBrake);
+
+    const rawSteer = (inRight ? 1 : 0) - (inLeft ? 1 : 0);
+    roam.steerSmooth = lerp(roam.steerSmooth, rawSteer, clamp(dt * (11 * steerMult), 0, 1));
+
+    roam.boosting = Boolean(inBoost && roam.n2o > 2 && roam.speed > 40);
+    if (roam.boosting) {
+      roam.n2o = Math.max(0, roam.n2o - dt * 26);
+      roam.camShake = Math.max(roam.camShake, 2.0);
+    }
+
+    const maxSpd = car.topSpeed * (0.86 + gearMult * 0.22) * (roam.boosting ? 1.22 : 1.0);
+    const accelRate = 72 * car.accel * (0.86 + gearMult * 0.2) * (roam.boosting ? 1.55 : 1.0);
+
+    let targetPitch = 0;
+    if (inGas) {
+      roam.speed += accelRate * dt;
+      targetPitch = roam.boosting ? -0.2 : -0.07;
+    } else {
+      roam.speed -= 36 * dt;
+    }
+    if (inBrake) {
+      roam.speed -= 100 * dt;
+      targetPitch = 0.24;
+    }
+
+    const node = sampleNodeAtS(roam.s);
+    roam.speed -= node.slope * 7.5 * dt;
+    roam.speed = clamp(roam.speed, 0, maxSpd);
+
+    const speedFactor = clamp(roam.speed / 130, 0.3, 1.5);
+    const centrifugal = -node.curve * roam.speed * 0.14 * (1.15 - car.grip * 0.2) * (1.15 - suspMult * 0.12);
+
+    const wantsDrift = Boolean(inDrift && Math.abs(roam.steerSmooth) > 0.1 && roam.speed > 65);
+    let targetDrift = 0;
+    let targetLatVel = centrifugal;
+
+    if (wantsDrift) {
+      roam.drifting = true;
+      targetDrift = roam.steerSmooth * (0.54 * driftMult);
+      targetLatVel += roam.steerSmooth * (1.45 * driftMult) * clamp(roam.speed / 115, 0.65, 1.35);
+      roam.n2o = Math.min(100, roam.n2o + dt * 16);
+      const driftGain = dt * 440 * driftMult * roam.combo;
+      roam.score += Math.round(driftGain);
+      if (roam.duelActive) roam.duelPlayerDriftPts += driftGain;
+      roam.comboTimer = Math.max(roam.comboTimer, 1.5);
+    } else {
+      roam.drifting = false;
+      targetDrift = roam.steerSmooth * 0.12;
+      targetLatVel += roam.steerSmooth * (1.5 * steerMult) * clamp(roam.speed / 110, 0.6, 1.35);
+    }
+
+    const springK = wantsDrift ? 60 : (state.driftAssist ? 78 : 54);
+    const damping = wantsDrift ? 11 : 13;
+    const driftAccel = (targetDrift - roam.driftAngle) * springK - roam.driftVel * damping;
+    roam.driftVel += driftAccel * dt;
+    roam.driftAngle += roam.driftVel * dt;
+
+    roam.latVel = lerp(roam.latVel, targetLatVel, clamp(dt * 9.5, 0, 1));
+    roam.lat += roam.latVel * dt;
+
+    const targetRoll = clamp((-roam.latVel * 0.28 + node.curve * roam.speed * 0.18) / suspMult, -0.35, 0.35);
+    roam.bodyRoll = lerp(roam.bodyRoll, targetRoll, clamp(dt * 11, 0, 1));
+    roam.bodyPitch = lerp(roam.bodyPitch, targetPitch + node.slope * 0.08, clamp(dt * 10, 0, 1));
+
+    roam.wheelSpin += (roam.speed * 0.14) * dt;
+    roam.camLagX = lerp(roam.camLagX, roam.driftAngle * 0.55 + roam.latVel * 0.18, clamp(dt * 6.5, 0, 1));
+    roam.camFov = lerp(roam.camFov, (roam.speed / 220) * 0.07 + (roam.boosting ? 0.08 : 0), clamp(dt * 5, 0, 1));
+    roam.camShake = Math.max(0, roam.camShake - dt * 12);
+
+    // Particles
+    if (roam.drifting && Math.random() < dt * 40) {
+      const w = mainCanvas.width;
+      const h = mainCanvas.height;
+      const carX = w * 0.5 + roam.driftAngle * 46;
+      const carY = h * 0.78;
+      spawnParticle(carX - 28, carY + 14, (Math.random() - 0.5) * 26, -14 - Math.random() * 16, 7, 0.45, "smoke");
+      spawnParticle(carX + 28, carY + 14, (Math.random() - 0.5) * 26, -14 - Math.random() * 16, 7, 0.45, "smoke");
+    }
+
+    if (roam.lat > 1.04 || roam.lat < -1.04) {
+      const side = Math.sign(roam.lat);
+      roam.lat = side * 1.04;
+      roam.latVel *= -0.25;
+      roam.speed *= (1 - dt * 1.1);
+      roam.camShake = Math.max(roam.camShake, 2.8);
+      if (state.waterCup) roam.cupWater = Math.max(0, roam.cupWater - dt * 16);
+      if (Math.random() < dt * 22) {
+        const w = mainCanvas.width;
+        const h = mainCanvas.height;
+        spawnParticle(w * 0.5 + side * 40, h * 0.77, -side * 50, -45 - Math.random() * 40, 3, 0.3, "spark");
+      }
+    }
+
+    if (state.waterCup && Math.abs(roam.driftAngle) > 0.25) {
+      roam.cupWater = Math.max(0, roam.cupWater - Math.abs(roam.driftAngle) * dt * 5);
+    }
+
+    const advanceM = (roam.speed / 3.6) * 1.35 * dt;
+    roam.s = modLoop(roam.s + advanceM, totalLoopLen);
+
+    updateParticles(dt);
+
+    if (roam.comboTimer > 0) {
+      roam.comboTimer -= dt;
+      if (roam.comboTimer <= 0) roam.combo = 1;
+    }
+    if (roam.calloutTimer > 0) {
+      roam.calloutTimer -= dt;
+      if (roam.calloutTimer <= 0 && !roam.drifting) {
+        roam.callout = roam.duelActive ? "DUEL AKTIF" : "FREE ROAM";
+      }
+    }
+
+    // Check Rival Territories when not in duel
+    if (!roam.duelActive) {
+      let foundZone = null;
+      for (let i = 0; i < RIVAL_TERRITORIES.length; i++) {
+        const rz = RIVAL_TERRITORIES[i];
+        const zoneS = rz.posFrac * totalLoopLen;
+        const distM = Math.abs(shortestLoopDelta(roam.s, zoneS, totalLoopLen));
+        if (distM < 75) {
+          foundZone = rz;
+          break;
+        }
+      }
+
+      if (foundZone) {
+        roam.activeZoneKey = foundZone.key;
+        if (roam.promptDismissedFor !== foundZone.key) {
+          roam.duelRival = foundZone;
+          setText("zone-prompt-title", `DAERAH ${foundZone.boss.toUpperCase()} • ${foundZone.zoneName.toUpperCase()}`);
+          setText("zone-prompt-desc", foundZone.desc);
+          $("zone-prompt").classList.remove("hidden");
+        }
+      } else {
+        roam.activeZoneKey = null;
+        roam.promptDismissedFor = null;
+        $("zone-prompt").classList.add("hidden");
+      }
+    } else {
+      // Active Duel step
+      roam.duelTimer += dt;
+      roam.duelDistDone += advanceM;
+
+      const now = performance.now();
+      const usingRemote = roam.remoteConnected && (now - roam.lastRemoteTs < 2500);
+      if (!usingRemote) {
+        const rNode = sampleNodeAtS(roam.duelRivalS);
+        const curvePen = Math.abs(rNode.curve) > 0.008 ? 0.87 : 1.0;
+        const targetRSpd = roam.duelRivalCar.topSpeed * 0.9 * roam.duelRival.pace * curvePen;
+        roam.duelRivalSpeed += (targetRSpd - roam.duelRivalSpeed) * clamp(dt * 2.2, 0, 1);
+        const rAdv = (roam.duelRivalSpeed / 3.6) * 1.35 * dt;
+        roam.duelRivalS = modLoop(roam.duelRivalS + rAdv, totalLoopLen);
+        roam.duelRivalDistDone += rAdv;
+        roam.duelRivalLat += (clamp(-rNode.curve * 42, -0.65, 0.65) - roam.duelRivalLat) * clamp(dt * 3, 0, 1);
+        roam.duelRivalDrifting = Math.abs(rNode.curve) > 0.0075 && roam.duelRivalSpeed > 105;
+        if (roam.duelRivalDrifting) roam.duelRivalDriftPts += dt * 360;
+      }
+
+      if (roam.duelDistDone >= roam.duelDistGoal || roam.duelRivalDistDone >= roam.duelDistGoal) {
+        finishDuel();
+      }
+    }
+
+    audioSys.updateEngine(roam.speed, true);
+  }
+
+  // Cached glow sprites
+  const glowCache = { moon: null, lamp: null, beacon: null };
+  function getMoonGlow() {
+    if (glowCache.moon) return glowCache.moon;
+    const c = document.createElement("canvas");
+    c.width = 64; c.height = 64;
+    const g = c.getContext("2d");
+    const grad = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    grad.addColorStop(0, "rgba(254, 249, 195, 0.65)");
+    grad.addColorStop(0.5, "rgba(56, 189, 248, 0.16)");
+    grad.addColorStop(1, "rgba(56, 189, 248, 0)");
+    g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+    glowCache.moon = c;
+    return c;
+  }
+
+  function getLampGlow() {
+    if (glowCache.lamp) return glowCache.lamp;
+    const c = document.createElement("canvas");
+    c.width = 64; c.height = 64;
+    const g = c.getContext("2d");
+    const grad = g.createRadialGradient(32, 32, 2, 32, 32, 32);
+    grad.addColorStop(0, "rgba(251, 146, 60, 0.85)");
+    grad.addColorStop(0.45, "rgba(245, 158, 11, 0.25)");
+    grad.addColorStop(1, "rgba(245, 158, 11, 0)");
+    g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
+    glowCache.lamp = c;
+    return c;
+  }
+
+  // PS2-era car model renderer
+  function drawCarModel(ctx, car, opts) {
+    const {
+      x, y, scale = 1, yaw = 0, pitch = 0, roll = 0,
+      popupAmt = 1, wheelSpin = 0, drifting = false, boosting = false
+    } = opts;
+
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale, scale);
+
+    const turnOffset = Math.sin(yaw) * 28;
+    const depthScale = 0.88 + 0.12 * Math.cos(yaw);
+    ctx.scale(depthScale, 1);
+
+    // Contact shadow on asphalt
+    ctx.fillStyle = "rgba(0, 0, 0, 0.62)";
+    ctx.beginPath();
+    ctx.ellipse(turnOffset * 0.35 + roll * 8, 32, 62, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (boosting) {
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.moveTo(-22 + turnOffset * 0.4, 17);
+      ctx.lineTo(-10 + turnOffset * 0.4, 17);
+      ctx.lineTo(-16 + turnOffset * 0.4, 32 + Math.random() * 12);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    const drawWheel = (wx, wy, ww, wh) => {
+      ctx.fillStyle = "#090d16";
+      ctx.fillRect(wx - ww / 2, wy - wh / 2, ww, wh);
+      ctx.fillStyle = car.rim || "#cbd5e1";
+      ctx.fillRect(wx - ww * 0.25, wy - wh * 0.3, ww * 0.5, wh * 0.6);
+      const stripeY = ((wheelSpin % 1) - 0.5) * (wh * 0.6);
+      ctx.fillStyle = "rgba(15, 23, 42, 0.8)";
+      ctx.fillRect(wx - ww * 0.35, wy + stripeY - 1.5, ww * 0.7, 3);
+    };
+
+    const bodyW = car.tail === "eg6" ? 86 : 94;
+    const halfW = bodyW / 2;
+
+    drawWheel(-halfW + 6, 17, 16, 20);
+    drawWheel(halfW - 6, 17, 16, 20);
+    drawWheel(-halfW + 10, -8 + pitch * 14, 14, 17);
+    drawWheel(halfW - 10, -8 + pitch * 14, 14, 17);
+
+    ctx.save();
+    ctx.translate(roll * 13, pitch * 13);
+    ctx.rotate(roll * 0.13);
+
+    const bodyGrad = ctx.createLinearGradient(0, -24, 0, 24);
+    bodyGrad.addColorStop(0, "#ffffff");
+    bodyGrad.addColorStop(0.18, car.color);
+    bodyGrad.addColorStop(0.75, car.color);
+    bodyGrad.addColorStop(1, "#0f172a");
+
+    ctx.fillStyle = bodyGrad;
+    ctx.strokeStyle = "rgba(15, 23, 42, 0.9)";
+    ctx.lineWidth = 2;
+
+    const cabinShift = turnOffset * 0.45 + roll * 9;
+
+    ctx.beginPath();
+    if (car.tail === "panda" || car.tail === "s13" || car.tail === "fc") {
+      ctx.moveTo(-halfW + turnOffset * 0.2, 19);
+      ctx.lineTo(-halfW + turnOffset * 0.2, -4);
+      ctx.lineTo(-halfW + 14 + cabinShift, -24);
+      ctx.lineTo(halfW - 14 + cabinShift, -24);
+      ctx.lineTo(halfW + turnOffset * 0.2, -4);
+      ctx.lineTo(halfW + turnOffset * 0.2, 19);
+    } else if (car.tail === "fd" || car.tail === "sileighty") {
+      ctx.moveTo(-halfW + turnOffset * 0.2, 20);
+      ctx.quadraticCurveTo(-halfW - 4 + turnOffset * 0.25, -8, -halfW + 16 + cabinShift, -25);
+      ctx.lineTo(halfW - 16 + cabinShift, -25);
+      ctx.quadraticCurveTo(halfW + 4 + turnOffset * 0.25, -8, halfW + turnOffset * 0.2, 20);
+    } else if (car.tail === "eg6") {
+      ctx.moveTo(-halfW + 4 + turnOffset * 0.2, 19);
+      ctx.lineTo(-halfW + 6 + turnOffset * 0.25, -14);
+      ctx.lineTo(-halfW + 18 + cabinShift, -26);
+      ctx.lineTo(halfW - 18 + cabinShift, -26);
+      ctx.lineTo(halfW - 6 + turnOffset * 0.25, -14);
+      ctx.lineTo(halfW - 4 + turnOffset * 0.2, 19);
+    } else {
+      ctx.moveTo(-halfW + turnOffset * 0.2, 20);
+      ctx.lineTo(-halfW + turnOffset * 0.2, -10);
+      ctx.lineTo(-halfW + 12 + cabinShift, -27);
+      ctx.lineTo(halfW - 12 + cabinShift, -27);
+      ctx.lineTo(halfW + turnOffset * 0.2, -10);
+      ctx.lineTo(halfW + turnOffset * 0.2, 20);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    if (car.tail === "panda" || car.tail === "s13") {
+      ctx.fillStyle = car.accent;
+      ctx.fillRect(-halfW + 2 + turnOffset * 0.2, 10, bodyW - 4, 8);
+    }
+
+    const glassGrad = ctx.createLinearGradient(0, -23, 0, -5);
+    glassGrad.addColorStop(0, "rgba(15, 23, 42, 0.92)");
+    glassGrad.addColorStop(1, "rgba(56, 189, 248, 0.34)");
+    ctx.fillStyle = glassGrad;
+    ctx.beginPath();
+    ctx.moveTo(-halfW + 17 + cabinShift * 0.95, -21);
+    ctx.lineTo(halfW - 17 + cabinShift * 0.95, -21);
+    ctx.lineTo(halfW - 10 + turnOffset * 0.28, -7);
+    ctx.lineTo(-halfW + 10 + turnOffset * 0.28, -7);
+    ctx.closePath();
+    ctx.fill();
+
+    if (car.wing === "gt" || car.wing === "wrc") {
+      const wingY = car.wing === "wrc" ? -31 : -28;
+      ctx.strokeStyle = car.wing === "wrc" ? car.accent : "#0f172a";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-halfW + 12 + cabinShift, -24);
+      ctx.lineTo(-halfW + 10 + cabinShift, wingY);
+      ctx.moveTo(halfW - 12 + cabinShift, -24);
+      ctx.lineTo(halfW - 10 + cabinShift, wingY);
+      ctx.stroke();
+      ctx.fillStyle = car.wing === "wrc" ? car.color : "#1e293b";
+      ctx.fillRect(-halfW + 4 + cabinShift, wingY - 4, bodyW - 8, 5);
+    } else if (car.wing === "duck") {
+      ctx.fillStyle = car.accent;
+      ctx.fillRect(-halfW + 12 + turnOffset * 0.3, -9, bodyW - 24, 4);
+    }
+
+    ctx.fillStyle = "#ef4444";
+    if (car.tail === "r32") {
+      [-28, -14, 14, 28].forEach((lx) => {
+        ctx.beginPath();
+        ctx.arc(lx + turnOffset * 0.2, 4, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      });
+    } else if (car.tail === "fd") {
+      ctx.fillRect(-halfW + 8 + turnOffset * 0.2, 2, bodyW - 16, 6);
+    } else {
+      ctx.fillRect(-halfW + 8 + turnOffset * 0.2, 2, 22, 6);
+      ctx.fillRect(halfW - 30 + turnOffset * 0.2, 2, 22, 6);
+    }
+
+    if (car.popup && popupAmt > 0.05 && Math.cos(yaw) < -0.15) {
+      const h = 7 * popupAmt;
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(-halfW + 12, -10 - h, 16, h);
+      ctx.fillRect(halfW - 28, -10 - h, 16, h);
+    }
+
+    if (drifting) {
+      ctx.strokeStyle = "rgba(251, 191, 36, 0.55)";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-halfW - 2 + turnOffset * 0.2, -26, bodyW + 4, 46);
+    }
+
+    ctx.restore();
+    ctx.restore();
+  }
+
+  function renderShowroom(dt) {
+    if (!showroomCtx || state.screen !== "garage") return;
+    const w = showroomCanvas.width;
+    const h = showroomCanvas.height;
+    showroomCtx.clearRect(0, 0, w, h);
+
+    if (state.autoSpin) {
+      state.showroomAngle += 0.85 * dt;
+    } else if (!srDragging) {
+      state.showroomAngle += state.showroomVel;
+      state.showroomVel *= Math.pow(0.06, dt);
+    }
+
+    state.popupAnim = lerp(state.popupAnim, state.popupOpen ? 1 : 0, clamp(dt * 10, 0, 1));
+    const idleBob = Math.sin(performance.now() * 0.004) * 0.035;
+
+    showroomCtx.strokeStyle = "rgba(56, 189, 248, 0.34)";
+    showroomCtx.lineWidth = 1.5;
+    showroomCtx.beginPath();
+    showroomCtx.ellipse(w * 0.5, h * 0.77, Math.min(w * 0.36, 125), Math.min(h * 0.12, 22), 0, 0, Math.PI * 2);
+    showroomCtx.stroke();
+
+    const sc = Math.min(w / 240, h / 155);
+    drawCarModel(showroomCtx, CARS[state.carIdx], {
+      x: w * 0.5,
+      y: h * 0.56,
+      scale: clamp(sc, 0.72, 1.35),
+      yaw: state.showroomAngle,
+      pitch: state.showroomPitch + idleBob,
+      roll: Math.sin(state.showroomAngle) * 0.05,
+      popupAmt: state.popupAnim,
+      wheelSpin: performance.now() * 0.0015
+    });
+  }
+
+  // 3D Touge World Renderer (Bug-free continuous road projection + rival zone beacons)
+  function drawPineTree(ctx, x, y, scale) {
+    if (scale < 0.08) return;
+    const h = 68 * scale;
+    const w = 32 * scale;
+    ctx.fillStyle = "#06120f";
+    ctx.beginPath();
+    ctx.moveTo(x, y - h);
+    ctx.lineTo(x + w * 0.45, y - h * 0.42);
+    ctx.lineTo(x + w * 0.22, y - h * 0.42);
+    ctx.lineTo(x + w * 0.65, y - h * 0.12);
+    ctx.lineTo(x - w * 0.65, y - h * 0.12);
+    ctx.lineTo(x - w * 0.22, y - h * 0.42);
+    ctx.lineTo(x - w * 0.45, y - h * 0.42);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function drawCornerSign(ctx, x, y, scale, dir) {
+    if (scale < 0.14 || !dir) return;
+    const pw = 20 * scale;
+    const ph = 14 * scale;
+    const poleH = 24 * scale;
+    ctx.fillStyle = "#64748b";
+    ctx.fillRect(x - 1.5 * scale, y - poleH, 3 * scale, poleH);
+    ctx.fillStyle = "#facc15";
+    ctx.fillRect(x - pw * 0.5, y - poleH - ph, pw, ph);
+    ctx.fillStyle = "#0f172a";
+    ctx.font = `900 ${Math.max(7, Math.round(9 * scale))}px sans-serif`;
+    ctx.textAlign = "center";
+    ctx.fillText(dir > 0 ? ">>>" : "<<<", x, y - poleH - ph * 0.28);
+  }
+
+  function renderWorldScene() {
+    const w = mainCanvas.width;
+    const h = mainCanvas.height;
+    const ctx = mainCtx;
+
+    const shakeX = roam.camShake > 0 ? (Math.random() - 0.5) * roam.camShake * 2.0 : 0;
+    const shakeY = roam.camShake > 0 ? (Math.random() - 0.5) * roam.camShake * 1.6 : 0;
+
+    ctx.save();
+    ctx.translate(shakeX, shakeY);
+
+    // Horizon line positioned so road always fills lower ~56% of viewport
+    const curNode = sampleNodeAtS(roam.s);
+    const horizonY = clamp(h * 0.44 - curNode.slope * (h * 0.08), h * 0.34, h * 0.52);
+
+    // 1. Sky & Parallax Mountains
+    const sky = ctx.createLinearGradient(0, 0, 0, horizonY + 12);
+    sky.addColorStop(0, "#040711");
+    sky.addColorStop(0.65, "#0d1830");
+    sky.addColorStop(1, "#18294c");
+    ctx.fillStyle = sky;
+    ctx.fillRect(-10, -10, w + 20, h + 20);
+
+    const moonX = w * 0.76 - roam.camLagX * 24;
+    const moonY = horizonY * 0.38;
+    ctx.drawImage(getMoonGlow(), moonX - 48, moonY - 48, 96, 96);
+    ctx.fillStyle = "#fef9c3";
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, Math.max(9, Math.min(w, h) * 0.028), 0, Math.PI * 2);
+    ctx.fill();
+
+    const pShift = (roam.camLagX * 42) % w;
+    ctx.fillStyle = "#091122";
+    ctx.beginPath();
+    ctx.moveTo(-w, horizonY + 4);
+    for (let k = -1; k <= 2; k++) {
+      const ox = k * w - pShift;
+      ctx.lineTo(ox + w * 0.18, horizonY * 0.62);
+      ctx.lineTo(ox + w * 0.44, horizonY * 0.85);
+      ctx.lineTo(ox + w * 0.72, horizonY * 0.56);
+      ctx.lineTo(ox + w * 1.0, horizonY * 0.82);
+    }
+    ctx.lineTo(w * 2, horizonY + 8);
+    ctx.closePath();
+    ctx.fill();
+
+    // Base mountain ground below horizon
+    ctx.fillStyle = "#071411";
+    ctx.fillRect(-10, horizonY, w + 20, h - horizonY + 10);
+
+    // 2. Project upcoming road slices cleanly from far (n = drawDist) to near (n = 1)
+    const reg = REGIONS[state.regionId] || REGIONS.akina;
+    const drawDist = state.gfx === "low" ? 70 : (state.gfx === "medium" ? 105 : 135);
+    const stepM = reg.segLen;
+    const roadHalfBase = w * (0.48 + roam.camFov);
+    const camLatOffset = (roam.lat + roam.camLagX * 0.42) * roadHalfBase * 0.62;
+
+    const slices = new Array(drawDist + 1);
+    let curveAccum = 0;
+    let curveDelta = 0;
+    const startIdx = Math.floor(roam.s / stepM);
+    const frac = (roam.s % stepM) / stepM;
+
+    for (let n = 0; n <= drawDist; n++) {
+      const nodeIdx = modLoop(startIdx + n, worldNodes.length);
+      const wNode = worldNodes[nodeIdx];
+      curveDelta += wNode.curve * 1.15;
+      curveAccum += curveDelta;
+
+      const z = Math.max(0.5, n - frac);
+      const persp = 1 / (1 + z * 0.08);
+      const elevDiff = (wNode.y - curNode.y) * persp * (h * 0.032);
+
+      // Guaranteed monotonic descent from horizonY to bottom h so road never vanishes
+      const screenY = clamp(horizonY + (h - horizonY) * Math.pow(persp, 1.12) - elevDiff, horizonY, h + 12);
+      const halfW = roadHalfBase * persp;
+      const centerX = w * 0.5 - camLatOffset * persp + curveAccum * (1 - persp) * 18;
+
+      slices[n] = {
+        n,
+        wNode,
+        x: centerX,
+        y: screenY,
+        w: halfW,
+        persp
+      };
+    }
+
+    const lampGlow = getLampGlow();
+    let litLamps = 0;
+    const maxLitLamps = state.gfx === "low" ? 2 : (state.gfx === "medium" ? 5 : 8);
+
+    for (let n = drawDist; n >= 1; n--) {
+      const p1 = slices[n - 1];
+      const p2 = slices[n];
+      if (!p1 || !p2) continue;
+
+      const absStep = startIdx + n;
+      const alt = absStep % 2 === 0;
+      const fogAlpha = clamp((n / drawDist) * 0.48, 0, 0.48);
+
+      // Mountain slope fill
+      ctx.fillStyle = alt ? "#091915" : "#071411";
+      ctx.fillRect(-10, p2.y, w + 20, Math.max(1.5, p1.y - p2.y + 1.5));
+
+      // Asphalt surface
+      ctx.fillStyle = alt ? "#222a3a" : "#1b212e";
+      ctx.beginPath();
+      ctx.moveTo(p2.x - p2.w, p2.y);
+      ctx.lineTo(p2.x + p2.w, p2.y);
+      ctx.lineTo(p1.x + p1.w, p1.y);
+      ctx.lineTo(p1.x - p1.w, p1.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Red/White rumble curbs
+      const c1 = p1.w * 0.085;
+      const c2 = p2.w * 0.085;
+      ctx.fillStyle = alt ? "#dc2626" : "#f8fafc";
+      ctx.beginPath();
+      ctx.moveTo(p2.x - p2.w - c2, p2.y);
+      ctx.lineTo(p2.x - p2.w, p2.y);
+      ctx.lineTo(p1.x - p1.w, p1.y);
+      ctx.lineTo(p1.x - p1.w - c1, p1.y);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(p2.x + p2.w, p2.y);
+      ctx.lineTo(p2.x + p2.w + c2, p2.y);
+      ctx.lineTo(p1.x + p1.w + c1, p1.y);
+      ctx.lineTo(p1.x + p1.w, p1.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // Dashed yellow center line
+      if (absStep % 4 < 2) {
+        ctx.fillStyle = "#facc15";
+        const m1 = p1.w * 0.025;
+        const m2 = p2.w * 0.025;
+        ctx.beginPath();
+        ctx.moveTo(p2.x - m2, p2.y);
+        ctx.lineTo(p2.x + m2, p2.y);
+        ctx.lineTo(p1.x + m1, p1.y);
+        ctx.lineTo(p1.x - m1, p1.y);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Guardrail beams
+      if (n < 72) {
+        const rh2 = p2.w * 0.11;
+        const rh1 = p1.w * 0.11;
+        ctx.strokeStyle = alt ? "#e2e8f0" : "#94a3b8";
+        ctx.lineWidth = Math.max(1, 2.3 * p2.persp);
+        ctx.beginPath();
+        ctx.moveTo(p2.x - p2.w - c2, p2.y - rh2);
+        ctx.lineTo(p1.x - p1.w - c1, p1.y - rh1);
+        ctx.moveTo(p2.x + p2.w + c2, p2.y - rh2);
+        ctx.lineTo(p1.x + p1.w + c1, p1.y - rh1);
+        ctx.stroke();
+      }
+
+      // Roadside 3D props
+      const wn = p2.wNode;
+      if (state.gfx !== "low") {
+        if (wn.hasTreeL) drawPineTree(ctx, p2.x - p2.w * 1.45, p2.y, p2.persp * 1.15);
+        if (wn.hasTreeR) drawPineTree(ctx, p2.x + p2.w * 1.45, p2.y, p2.persp * 1.15);
+      }
+      if (wn.signDir !== 0 && n < 66) {
+        drawCornerSign(ctx, p2.x - wn.signDir * (p2.w * 1.16), p2.y, p2.persp * 1.2, wn.signDir);
+      }
+      if (wn.hasLamp && n < 68) {
+        const lx = p2.x + p2.w * 1.12;
+        const ph = p2.w * 0.42;
+        ctx.strokeStyle = "#475569";
+        ctx.lineWidth = Math.max(1.2, 2.4 * p2.persp);
+        ctx.beginPath();
+        ctx.moveTo(lx, p2.y);
+        ctx.lineTo(lx, p2.y - ph);
+        ctx.lineTo(lx - p2.w * 0.12, p2.y - ph);
+        ctx.stroke();
+        if (litLamps < maxLitLamps) {
+          litLamps++;
+          const gs = Math.max(12, 52 * p2.persp);
+          ctx.drawImage(lampGlow, lx - p2.w * 0.12 - gs * 0.5, p2.y - ph - gs * 0.5, gs, gs);
+        }
+      }
+
+      // Rival Territory Archway / Beacon along the loop
+      const curS = roam.s + n * stepM;
+      for (let z = 0; z < RIVAL_TERRITORIES.length; z++) {
+        const rz = RIVAL_TERRITORIES[z];
+        const zS = rz.posFrac * totalLoopLen;
+        if (Math.abs(shortestLoopDelta(curS, zS, totalLoopLen)) < stepM * 0.65) {
+          const archH = p2.w * 0.56;
+          ctx.strokeStyle = rz.color;
+          ctx.lineWidth = Math.max(2, 4 * p2.persp);
+          ctx.strokeRect(p2.x - p2.w * 0.95, p2.y - archH, p2.w * 1.9, archH);
+          if (p2.persp > 0.25) {
+            ctx.fillStyle = rz.color;
+            ctx.font = `900 ${Math.max(9, Math.round(13 * p2.persp))}px sans-serif`;
+            ctx.textAlign = "center";
+            ctx.fillText(`★ ${rz.zoneName.toUpperCase()}`, p2.x, p2.y - archH - 6 * p2.persp);
+          }
+        }
+      }
+
+      if (fogAlpha > 0.04) {
+        ctx.fillStyle = `rgba(17, 27, 51, ${fogAlpha.toFixed(2)})`;
+        ctx.fillRect(-10, p2.y, w + 20, Math.max(1, p1.y - p2.y + 1));
+      }
+    }
+
+    // 3. Draw Rival Car when in active Duel
+    if (roam.duelActive) {
+      const deltaS = shortestLoopDelta(roam.s, roam.duelRivalS, totalLoopLen);
+      const nGap = Math.round(deltaS / stepM);
+      if (nGap >= 1 && nGap < drawDist) {
+        const sp = slices[nGap];
+        if (sp && sp.y < h) {
+          const rScale = clamp(sp.persp * 1.45, 0.2, 1.15);
+          const rx = sp.x + roam.duelRivalLat * sp.w * 0.72;
+          drawCarModel(ctx, roam.duelRivalCar, {
+            x: rx,
+            y: sp.y - 6 * rScale,
+            scale: rScale,
+            yaw: roam.duelRivalDrifting ? 0.24 : 0,
+            roll: roam.duelRivalDrifting ? 0.14 : 0,
+            popupAmt: 1,
+            wheelSpin: roam.wheelSpin,
+            drifting: roam.duelRivalDrifting
+          });
+        }
+      }
+    }
+
+    // 4. Player Car
+    if (state.camMode === 0) {
+      const pScale = clamp(Math.min(w, h) / 415, 0.76, 1.45);
+      drawCarModel(ctx, CARS[state.carIdx], {
+        x: w * 0.5 + roam.driftAngle * 46,
+        y: h * 0.78,
+        scale: pScale,
+        yaw: roam.driftAngle * 0.72,
+        pitch: roam.bodyPitch,
+        roll: roam.bodyRoll,
+        popupAmt: state.popupOpen ? 1 : 0,
+        wheelSpin: roam.wheelSpin,
+        drifting: roam.drifting,
+        boosting: roam.boosting
+      });
+    }
+
+    // 5. Particles
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+      const p = particles[i];
+      if (!p.active) continue;
+      const alpha = clamp(p.life / p.maxLife, 0, 1);
+      if (p.kind === "smoke") {
+        ctx.fillStyle = `rgba(226, 232, 240, ${(alpha * 0.34).toFixed(2)})`;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = `rgba(251, 191, 36, ${alpha.toFixed(2)})`;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+      }
+    }
+
+    // 6. Boost speed lines
+    if (roam.boosting && state.gfx !== "low") {
+      ctx.strokeStyle = "rgba(186, 230, 253, 0.36)";
+      ctx.lineWidth = 2;
+      const cx = w * 0.5;
+      const cy = h * 0.48;
+      for (let s = 0; s < 14; s++) {
+        const ang = (s / 14) * Math.PI * 2 + performance.now() * 0.01;
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(ang) * Math.min(w, h) * 0.42, cy + Math.sin(ang) * Math.min(w, h) * 0.42);
+        ctx.lineTo(cx + Math.cos(ang) * Math.max(w, h) * 0.75, cy + Math.sin(ang) * Math.max(w, h) * 0.75);
+        ctx.stroke();
+      }
+    }
+
+    ctx.restore();
+  }
+
+  // Radar Minimap renderer showing loop, player, rival zones, and target waypoint
+  function renderRadar() {
+    if (!radarCtx || !worldNodes.length || state.screen !== "roaming") return;
+    const rw = radarCanvas.width;
+    const rh = radarCanvas.height;
+    radarCtx.clearRect(0, 0, rw, rh);
+
+    // Find bounding box of worldNodes
+    let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+    for (let i = 0; i < worldNodes.length; i += 4) {
+      const n = worldNodes[i];
+      if (n.x < minX) minX = n.x;
+      if (n.x > maxX) maxX = n.x;
+      if (n.z < minZ) minZ = n.z;
+      if (n.z > maxZ) maxZ = n.z;
+    }
+    const span = Math.max(40, maxX - minX, maxZ - minZ);
+    const pad = 12;
+    const scale = (Math.min(rw, rh) - pad * 2) / span;
+    const cx = (minX + maxX) * 0.5;
+    const cz = (minZ + maxZ) * 0.5;
+
+    const toRadar = (wx, wz) => ({
+      x: rw * 0.5 + (wx - cx) * scale,
+      y: rh * 0.5 + (wz - cz) * scale
+    });
+
+    // Loop path
+    radarCtx.strokeStyle = "rgba(148, 163, 184, 0.5)";
+    radarCtx.lineWidth = 2;
+    radarCtx.beginPath();
+    for (let i = 0; i <= worldNodes.length; i += 4) {
+      const wn = worldNodes[i % worldNodes.length];
+      const pt = toRadar(wn.x, wn.z);
+      if (i === 0) radarCtx.moveTo(pt.x, pt.y);
+      else radarCtx.lineTo(pt.x, pt.y);
+    }
+    radarCtx.closePath();
+    radarCtx.stroke();
+
+    // Rival territory markers
+    const targetR = getTargetRival();
+    RIVAL_TERRITORIES.forEach((rz) => {
+      const zn = sampleNodeAtS(rz.posFrac * totalLoopLen);
+      const zpt = toRadar(zn.x, zn.z);
+      const isTarget = rz.key === targetR.key;
+      radarCtx.fillStyle = isTarget ? "#f59e0b" : rz.color;
+      radarCtx.beginPath();
+      radarCtx.arc(zpt.x, zpt.y, isTarget ? 4.5 : 3, 0, Math.PI * 2);
+      radarCtx.fill();
+    });
+
+    // Player dot
+    const pNode = sampleNodeAtS(roam.s);
+    const ppt = toRadar(pNode.x, pNode.z);
+    radarCtx.fillStyle = "#38bdf8";
+    radarCtx.beginPath();
+    radarCtx.arc(ppt.x, ppt.y, 4, 0, Math.PI * 2);
+    radarCtx.fill();
+  }
+
+  let lastHudSync = 0;
+  function syncHud(now, currentFps) {
+    if (now - lastHudSync < 85) return;
+    lastHudSync = now;
+
+    const pNode = sampleNodeAtS(roam.s);
+    setText("hud-coords", `X:${Math.round(pNode.x)} Z:${Math.round(pNode.z)}`);
+    setText("hud-score", roam.score.toLocaleString("id-ID"));
+    setText("hud-combo", `x${roam.combo.toFixed(1)}`);
+
+    const targetR = getTargetRival();
+    const targetS = targetR.posFrac * totalLoopLen;
+    const distToTarget = Math.max(0, Math.round(shortestLoopDelta(roam.s, targetS, totalLoopLen)));
+    setText("hud-target-dist", roam.duelActive ? `${Math.round(roam.duelDistDone)}/${roam.duelDistGoal}m` : `${distToTarget}m`);
+    setText("radar-target-name", `Target: ${targetR.boss.split(" ")[0]}`);
+
+    setText("hud-speed", Math.round(roam.speed));
+    const gear = Math.min(6, Math.max(1, Math.floor(roam.speed / 34) + 1));
+    setText("hud-gear", `G${gear}`);
+    setText("hud-n2o-txt", `${Math.round(roam.n2o)}%`);
+    const n2oBar = $("hud-n2o-bar");
+    if (n2oBar) n2oBar.style.width = `${clamp(roam.n2o, 0, 100)}%`;
+
+    if (state.waterCup) {
+      setText("hud-cup-txt", `${Math.round(roam.cupWater)}%`);
+      const cupBar = $("hud-cup-bar");
+      if (cupBar) {
+        cupBar.style.width = `${clamp(roam.cupWater, 0, 100)}%`;
+        cupBar.style.background = roam.cupWater > 35 ? "linear-gradient(90deg,#38bdf8,#22c55e)" : "#ef4444";
+      }
+    }
+    setText("hud-callouts", roam.callout);
+    setText("hud-fps-pill", `${currentFps} FPS`);
+    renderRadar();
+  }
+
+  // Fixed-timestep loop + FPS limiter
+  const FIXED_DT = 1 / 60;
+  let accumulator = 0;
+  let lastFrameTime = performance.now();
+  let lastRenderedTime = 0;
+  let fpsFrames = 0;
+  let fpsTimer = performance.now();
+  let measuredFps = 60;
+
+  function tick(now) {
+    try {
+      let minInterval = 0;
+      if (state.fpsCap === "30") minInterval = 1000 / 30;
+      else if (state.fpsCap === "60") minInterval = 1000 / 60;
+
+      if (minInterval > 0 && now - lastRenderedTime < minInterval - 0.5) {
+        requestAnimationFrame(tick);
+        return;
+      }
+
+      const rawDt = Math.min(0.1, Math.max(0, (now - lastFrameTime) / 1000));
+      lastFrameTime = now;
+      lastRenderedTime = now;
+
+      fpsFrames++;
+      if (now - fpsTimer >= 600) {
+        measuredFps = Math.max(1, Math.round((fpsFrames * 1000) / (now - fpsTimer)));
+        fpsFrames = 0;
+        fpsTimer = now;
+        setText("garage-fps-readout", `${measuredFps} FPS`);
+
+        if (state.fpsCap === "auto" && measuredFps < 25 && state.screen === "roaming") {
+          if (state.gfx === "high") {
+            state.gfx = "medium";
+            syncViewport();
+            showToast("AUTO GFX: diturunkan ke MEDIUM");
+          } else if (state.gfx === "medium") {
+            state.gfx = "low";
+            syncViewport();
+            showToast("AUTO GFX: diturunkan ke LOW");
+          }
+        }
+      }
+
+      if (state.screen === "roaming") {
+        accumulator += rawDt;
+        let subSteps = 0;
+        while (accumulator >= FIXED_DT && subSteps < 5) {
+          stepRoamPhysics(FIXED_DT);
+          accumulator -= FIXED_DT;
+          subSteps++;
+        }
+        renderWorldScene();
+        syncHud(now, measuredFps);
+      } else if (state.screen === "garage") {
+        renderShowroom(rawDt || FIXED_DT);
+      }
+    } catch (_) {}
+
+    requestAnimationFrame(tick);
+  }
+
+  // WebRTC 2-HP signaling
+  const rtc = {
+    pc: null, dc: null, sendTimer: null,
+    ensurePeer() {
+      const RTCPeer = window.RTCPeerConnection || window.webkitRTCPeerConnection;
+      if (!RTCPeer) { showToast("WebRTC tidak tersedia; AI aktif"); return null; }
+      if (this.pc) { try { this.pc.close(); } catch (_) {} }
+      this.pc = new RTCPeer({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+      this.pc.ondatachannel = (ev) => this.bindChannel(ev.channel);
+      return this.pc;
+    },
+    bindChannel(ch) {
+      this.dc = ch;
+      ch.onopen = () => { roam.remoteConnected = true; setText("rtc-status-text", "Terhubung 2-HP!"); this.startBroadcast(); };
+      ch.onclose = () => { roam.remoteConnected = false; setText("rtc-status-text", "Terputus (AI Aktif)"); };
+      ch.onmessage = (ev) => {
+        try {
+          const msg = JSON.parse(ev.data);
+          if (msg && msg.type === "pos") {
+            roam.duelRivalS = Number(msg.s) || roam.duelRivalS;
+            roam.duelRivalLat = clamp(Number(msg.lat) || 0, -1, 1);
+            roam.duelRivalSpeed = Number(msg.spd) || 0;
+            roam.duelRivalDrifting = Boolean(msg.drift);
+            roam.lastRemoteTs = performance.now();
+          }
+        } catch (_) {}
+      };
+    },
+    startBroadcast() {
+      if (this.sendTimer) clearInterval(this.sendTimer);
+      this.sendTimer = setInterval(() => {
+        if (!this.dc || this.dc.readyState !== "open" || state.screen !== "roaming") return;
+        try {
+          this.dc.send(JSON.stringify({
+            type: "pos",
+            s: Math.round(roam.s),
+            lat: Number(roam.lat.toFixed(3)),
+            spd: Math.round(roam.speed),
+            drift: roam.drifting
+          }));
+        } catch (_) {}
+      }, 100);
+    },
+    async createOffer() {
+      const pc = this.ensurePeer(); if (!pc) return;
+      const dc = pc.createDataChannel("hibar-roam"); this.bindChannel(dc);
+      const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+      $("rtc-local-sdp").value = JSON.stringify(pc.localDescription);
+      setText("rtc-status-text", "Offer Siap");
+    },
+    async answerOffer() {
+      const raw = ($("rtc-remote-sdp").value || "").trim(); if (!raw) { showToast("Tempel Offer dulu"); return; }
+      const pc = this.ensurePeer(); if (!pc) return;
+      await pc.setRemoteDescription(JSON.parse(raw));
+      const ans = await pc.createAnswer(); await pc.setLocalDescription(ans);
+      $("rtc-local-sdp").value = JSON.stringify(pc.localDescription);
+      setText("rtc-status-text", "Answer Siap");
+    },
+    async applyRemote() {
+      const raw = ($("rtc-remote-sdp").value || "").trim(); if (!raw || !this.pc) { showToast("Buat sinyal dulu"); return; }
+      await this.pc.setRemoteDescription(JSON.parse(raw));
+      setText("rtc-status-text", "Menghubungkan...");
+    }
+  };
+
+  function openRivalPickerModal() {
+    const box = $("rival-list-container");
+    box.innerHTML = "";
+    RIVAL_TERRITORIES.forEach((rz) => {
+      const isSel = rz.key === state.targetRivalKey;
+      const carObj = CARS.find((c) => c.id === rz.carId) || CARS[2];
+      const row = document.createElement("div");
+      row.className = "rival-pick-card";
+      row.innerHTML = `
+        <div style="min-width:0">
+          <div style="font-size:12px;font-weight:900;color:${isSel ? "var(--accent-2)" : "var(--text)"}">${rz.boss} ${isSel ? "• [TARGET]" : ""}</div>
+          <div style="font-size:10px;color:var(--muted)">Daerah: <b>${rz.zoneName}</b> • Mobil: ${carObj.short}</div>
+        </div>
+        <div style="display:flex;gap:5px;flex-shrink:0">
+          <button type="button" class="btn" style="padding:5px 8px;font-size:10px" data-lock="${rz.key}">📍 Kunci</button>
+          <button type="button" class="btn btn-accent" style="padding:5px 8px;font-size:10px" data-go="${rz.key}">🚗 Ke Zona</button>
+        </div>
+      `;
+      box.appendChild(row);
+    });
+
+    box.querySelectorAll("button[data-lock]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.targetRivalKey = btn.getAttribute("data-lock");
+        savePrefs();
+        $("rival-modal").classList.add("hidden");
+        showToast(`Target Waypoint: ${getTargetRival().boss}`);
+      });
+    });
+
+    box.querySelectorAll("button[data-go]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        teleportToRivalZone(btn.getAttribute("data-go"));
+      });
+    });
+
+    $("rival-modal").classList.remove("hidden");
+  }
+
+  function renderGarageUI() {
+    const grid = $("car-grid");
+    grid.innerHTML = "";
+    CARS.forEach((car, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = `car-card${idx === state.carIdx ? " selected" : ""}`;
+      btn.innerHTML = `
+        <div class="car-swatch-row">
+          <span class="car-swatch" style="background:${car.color}"></span>
+          <span class="car-drive">${car.drive}</span>
+        </div>
+        <div class="car-name">${car.short}</div>
+        <div class="car-spec">${car.engine} • ${car.topSpeed}km/h</div>
+      `;
+      btn.addEventListener("click", () => {
+        state.carIdx = idx;
+        savePrefs();
+        renderGarageUI();
+      });
+      grid.appendChild(btn);
+    });
+
+    const curCar = CARS[state.carIdx];
+    const reg = REGIONS[state.regionId] || REGIONS.akina;
+    const tgtR = getTargetRival();
+
+    setText("garage-car-badge", curCar.name.toUpperCase());
+    setText("showroom-info", `${curCar.name} (${curCar.drive}) • Geser utk Putar`);
+    $("region-select").value = state.regionId;
+    $("target-rival-select").value = state.targetRivalKey;
+    $("gfx-select").value = state.gfx;
+    $("fps-select").value = state.fpsCap;
+
+    $("btn-water-cup").classList.toggle("active", state.waterCup);
+    $("btn-auto-gas").classList.toggle("active", state.autoGas);
+    $("btn-drift-assist").classList.toggle("active", state.driftAssist);
+    $("btn-audio").classList.toggle("active", state.audioOn);
+    $("btn-auto-spin").classList.toggle("active", state.autoSpin);
+    $("btn-popup-toggle").classList.toggle("active", state.popupOpen);
+
+    $("tune-steer").value = state.tune.steer;
+    $("tune-drift").value = state.tune.drift;
+    $("tune-gear").value = state.tune.gear;
+    $("tune-susp").value = state.tune.susp;
+    setText("val-steer", `${state.tune.steer}%`);
+    setText("val-drift", `${state.tune.drift}%`);
+    setText("val-gear", `${state.tune.gear}%`);
+    setText("val-susp", `${state.tune.susp}%`);
+
+    setText("selected-summary", `${curCar.short} • ${reg.name} • Target: ${tgtR.zoneName}`);
+  }
+
+  function syncPauseButtons() {
+    $("pause-autogas").classList.toggle("active", state.autoGas);
+    $("pause-driftassist").classList.toggle("active", state.driftAssist);
+    $("pause-cam").classList.toggle("active", state.camMode === 1);
+    $("pause-audio").classList.toggle("active", state.audioOn);
+  }
+
+  function cycleCam() {
+    state.camMode = state.camMode === 0 ? 1 : 0;
+    syncPauseButtons();
+    showToast(state.camMode === 0 ? "Kamera: Chase Cam" : "Kamera: Hood Cam");
+  }
+
+  function bindEvents() {
+    $("btn-rotate").addEventListener("click", toggleHorizontalMode);
+    $("hud-btn-rotate").addEventListener("click", toggleHorizontalMode);
+    $("hud-btn-cam").addEventListener("click", cycleCam);
+    $("hud-btn-rivals").addEventListener("click", openRivalPickerModal);
+    $("radar-canvas").addEventListener("click", openRivalPickerModal);
+    $("btn-close-rival").addEventListener("click", () => $("rival-modal").classList.add("hidden"));
+
+    $("btn-audio").addEventListener("click", () => {
+      state.audioOn = !state.audioOn;
+      $("btn-audio").classList.toggle("active", state.audioOn);
+      if (state.audioOn) {
+        audioSys.ensure();
+        if (state.screen === "roaming") audioSys.startEurobeat();
+      } else {
+        audioSys.stopEurobeat();
+        audioSys.updateEngine(0, false);
+      }
+      savePrefs();
+      showToast(state.audioOn ? "Audio Aktif" : "Audio Dimatikan");
+    });
+
+    $("btn-auto-spin").addEventListener("click", () => {
+      state.autoSpin = !state.autoSpin;
+      $("btn-auto-spin").classList.toggle("active", state.autoSpin);
+    });
+
+    $("btn-popup-toggle").addEventListener("click", () => {
+      state.popupOpen = !state.popupOpen;
+      $("btn-popup-toggle").classList.toggle("active", state.popupOpen);
+    });
+
+    $("region-select").addEventListener("change", (e) => { state.regionId = e.target.value; savePrefs(); renderGarageUI(); });
+    $("target-rival-select").addEventListener("change", (e) => { state.targetRivalKey = e.target.value; savePrefs(); renderGarageUI(); });
+
+    $("gfx-select").addEventListener("change", (e) => {
+      state.gfx = e.target.value; savePrefs(); syncViewport(); showToast(`Grafis: ${state.gfx.toUpperCase()}`);
+    });
+    $("fps-select").addEventListener("change", (e) => {
+      state.fpsCap = e.target.value; savePrefs(); showToast(`Target FPS: ${String(state.fpsCap).toUpperCase()}`);
+    });
+
+    $("btn-water-cup").addEventListener("click", () => { state.waterCup = !state.waterCup; savePrefs(); renderGarageUI(); });
+    $("btn-auto-gas").addEventListener("click", () => { state.autoGas = !state.autoGas; savePrefs(); renderGarageUI(); });
+    $("btn-drift-assist").addEventListener("click", () => { state.driftAssist = !state.driftAssist; savePrefs(); renderGarageUI(); });
+
+    const bindTune = (id, key, valId) => {
+      $(id).addEventListener("input", (e) => {
+        const v = clamp(Number(e.target.value) || 100, 60, 150);
+        state.tune[key] = v;
+        setText(valId, `${v}%`);
+        savePrefs();
+      });
+    };
+    bindTune("tune-steer", "steer", "val-steer");
+    bindTune("tune-drift", "drift", "val-drift");
+    bindTune("tune-gear", "gear", "val-gear");
+    bindTune("tune-susp", "susp", "val-susp");
+
+    document.querySelectorAll("button[data-preset]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = btn.getAttribute("data-preset");
+        if (p === "grip") state.tune = { steer: 100, drift: 82, gear: 102, susp: 130 };
+        else if (p === "drift") state.tune = { steer: 125, drift: 140, gear: 105, susp: 90 };
+        else state.tune = { steer: 108, drift: 112, gear: 100, susp: 110 };
+        savePrefs();
+        renderGarageUI();
+        showToast(`Preset: ${p.toUpperCase()}`);
+      });
+    });
+
+    $("btn-reset-tune").addEventListener("click", () => {
+      state.tune = { steer: 108, drift: 112, gear: 100, susp: 110 };
+      savePrefs();
+      renderGarageUI();
+      showToast("Tuning direset");
+    });
+
+    $("btn-enter-roam").addEventListener("click", enterFreeRoam);
+
+    // Zone prompt actions
+    $("btn-start-touge-duel").addEventListener("click", () => startDuel("touge"));
+    $("btn-start-drift-duel").addEventListener("click", () => startDuel("drift"));
+    $("btn-dismiss-zone").addEventListener("click", () => {
+      roam.promptDismissedFor = roam.activeZoneKey;
+      $("zone-prompt").classList.add("hidden");
+    });
+
+    // HUD & Pause
+    $("hud-btn-pause").addEventListener("click", openPause);
+    $("pause-gfx").addEventListener("change", (e) => { state.gfx = e.target.value; savePrefs(); syncViewport(); });
+    $("pause-fps").addEventListener("change", (e) => { state.fpsCap = e.target.value; savePrefs(); });
+    $("pause-autogas").addEventListener("click", () => { state.autoGas = !state.autoGas; savePrefs(); syncPauseButtons(); });
+    $("pause-driftassist").addEventListener("click", () => { state.driftAssist = !state.driftAssist; savePrefs(); syncPauseButtons(); });
+    $("pause-cam").addEventListener("click", cycleCam);
+    $("pause-audio").addEventListener("click", () => { state.audioOn = !state.audioOn; savePrefs(); syncPauseButtons(); });
+
+    $("btn-resume").addEventListener("click", resumeRoam);
+    $("btn-end-duel").addEventListener("click", endDuelToRoam);
+    $("btn-to-garage").addEventListener("click", returnToGarage);
+
+    $("btn-finish-rematch").addEventListener("click", () => {
+      state.screen = "roaming";
+      $("finish-modal").classList.add("hidden");
+      $("touch-controls").classList.remove("hidden");
+      if (state.audioOn) audioSys.startEurobeat();
+      startDuel(roam.duelType);
+    });
+    $("btn-finish-roam").addEventListener("click", () => {
+      if (state.audioOn) audioSys.startEurobeat();
+      endDuelToRoam();
+    });
+
+    // 2-HP modal
+    $("btn-multi").addEventListener("click", () => $("multi-modal").classList.remove("hidden"));
+    $("btn-close-multi").addEventListener("click", () => $("multi-modal").classList.add("hidden"));
+    $("btn-rtc-host").addEventListener("click", () => rtc.createOffer().catch(() => showToast("Gagal membuat Offer")));
+    $("btn-rtc-join").addEventListener("click", () => rtc.answerOffer().catch(() => showToast("Kode Offer tidak valid")));
+    $("btn-rtc-apply").addEventListener("click", () => rtc.applyRemote().catch(() => showToast("Kode tidak valid")));
+
+    window.addEventListener("resize", () => { syncViewport(); requestAnimationFrame(syncViewport); });
+    window.addEventListener("orientationchange", () => { syncViewport(); setTimeout(syncViewport, 140); setTimeout(syncViewport, 360); });
+    if (window.visualViewport) window.visualViewport.addEventListener("resize", syncViewport);
+    if (typeof ResizeObserver !== "undefined") {
+      try { const ro = new ResizeObserver(() => syncViewport()); ro.observe(document.body); } catch (_) {}
+    }
+  }
+
+  bindEvents();
+  renderGarageUI();
+  syncViewport();
+  setTimeout(syncViewport, 120);
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
